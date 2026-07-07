@@ -1,8 +1,16 @@
 import '../crypto/initBitcoinJs';
 import * as bitcoin from 'bitcoinjs-lib';
 import { inspectBip375Psbt } from './bip375';
+import { validateBip375Psbt } from './bip375Validation';
 import { isPsbtText, psbtToBase64, psbtToBytes } from './psbtBinary';
+import { bytesToHex, hexToBytes } from '../utils/bytes';
 import type { PendingPaymentRequest, WalletSpendableUtxo } from '../state/types';
+
+/**
+ * Conservative dust threshold. 546 sat is the p2pkh bound; p2wpkh (294) and
+ * p2tr (330) are lower, so this never under-estimates dust.
+ */
+const DUST_LIMIT_SAT = 546;
 
 export interface ExpectedTxOutput {
   address?: string;
@@ -56,8 +64,16 @@ export function createUnsignedPsbtPlan(args: CreatePsbtArgs): UnsignedPsbtPlan {
   }
 
   if (changeSat < 0) throw new Error('Insufficient confirmed balance for amount plus estimated fee.');
-  if (changeSat > 546 && !args.changeAddress) {
+  if (changeSat > DUST_LIMIT_SAT && !args.changeAddress) {
     throw new Error('A change address is required. The scanner/import layer must provide the wallet change output before this client can safely build a transaction.');
+  }
+
+  const includeChangeOutput = changeSat > DUST_LIMIT_SAT && Boolean(args.changeAddress);
+  if (!includeChangeOutput) {
+    // Sub-dust change cannot be an output; fold it into the fee so the fee we
+    // report matches the transaction that is actually built.
+    feeSat = inputTotal - amountSat;
+    changeSat = 0;
   }
 
   const psbt = new bitcoin.Psbt({ network });
@@ -72,7 +88,7 @@ export function createUnsignedPsbtPlan(args: CreatePsbtArgs): UnsignedPsbtPlan {
     });
   }
   psbt.addOutput({ address: args.payment.address, value: BigInt(amountSat) });
-  if (changeSat > 546 && args.changeAddress) psbt.addOutput({ address: args.changeAddress, value: BigInt(changeSat) });
+  if (includeChangeOutput && args.changeAddress) psbt.addOutput({ address: args.changeAddress, value: BigInt(changeSat) });
 
   return {
     psbtBase64: psbt.toBase64(),
@@ -109,11 +125,16 @@ export function signPsbtLocallyOrThrow(_plan: UnsignedPsbtPlan): string {
   );
 }
 
+export interface SignedPsbtExpectation {
+  expectedOutputs: ExpectedTxOutput[];
+  selectedUtxos: WalletSpendableUtxo[];
+}
+
 export function verifySignedPsbtOutputs(
   scanned: string,
-  expectedOutputs: ExpectedTxOutput[],
+  expectation: SignedPsbtExpectation,
   networkName?: string,
-): { rawTxHex: string; txid: string; outputCount: number; psbtInspection?: string } {
+): { rawTxHex: string; txid: string; outputCount: number; feeSat: number; psbtInspection?: string } {
   const network = bitcoinNetwork(networkName);
   const trimmed = scanned.trim();
   if (!trimmed) throw new Error('Signed PSBT scan was empty.');
@@ -124,12 +145,59 @@ export function verifySignedPsbtOutputs(
 
   const inspection = safeInspectBip375(trimmed);
   const psbt = bitcoin.Psbt.fromBase64(psbtToBase64(trimmed), { network });
+
+  // A signer that adds or substitutes inputs could spend other wallet UTXOs
+  // and silently inflate the fee, so the input set must match exactly.
+  assertInputsMatch(psbt, expectation.selectedUtxos);
   assertOutputsMatch(
     psbt.txOutputs.map((output) => ({ amountSat: Number(output.value), scriptPubKey: bytesToHex(output.script) })),
-    expectedOutputs,
+    expectation.expectedOutputs,
   );
+
+  // Hardware/offline signers usually return partial signatures rather than a
+  // finalized PSBT; finalize before extraction.
+  finalizeIfNeeded(psbt);
   const tx = psbt.extractTransaction();
-  return { rawTxHex: tx.toHex(), txid: tx.getId(), outputCount: tx.outs.length, psbtInspection: inspection };
+
+  const inputTotal = expectation.selectedUtxos.reduce((sum, utxo) => sum + utxo.valueSat, 0);
+  const outputTotal = tx.outs.reduce((sum, output) => sum + Number(output.value), 0);
+  const feeSat = inputTotal - outputTotal;
+  if (feeSat <= 0) throw new Error('Signed transaction fee is not positive. Refusing to broadcast.');
+
+  return { rawTxHex: tx.toHex(), txid: tx.getId(), outputCount: tx.outs.length, feeSat, psbtInspection: inspection };
+}
+
+function assertInputsMatch(psbt: bitcoin.Psbt, selectedUtxos: WalletSpendableUtxo[]): void {
+  const expected = new Set(selectedUtxos.map((utxo) => `${utxo.txid.toLowerCase()}:${utxo.vout}`));
+  const actual = psbt.txInputs.map((input) => {
+    const txid = bytesToHex(Uint8Array.from(input.hash).reverse());
+    return `${txid}:${input.index}`;
+  });
+  if (actual.length !== expected.size) {
+    throw new Error(`Signed transaction input count changed. Expected ${expected.size}, got ${actual.length}. Refusing to broadcast.`);
+  }
+  const seen = new Set<string>();
+  for (const outpoint of actual) {
+    if (!expected.has(outpoint)) {
+      throw new Error(`Signed transaction spends an unexpected input ${outpoint}. Refusing to broadcast.`);
+    }
+    if (seen.has(outpoint)) {
+      throw new Error(`Signed transaction spends input ${outpoint} twice. Refusing to broadcast.`);
+    }
+    seen.add(outpoint);
+  }
+}
+
+function finalizeIfNeeded(psbt: bitcoin.Psbt): void {
+  const allFinalized = psbt.data.inputs.every((input) => input.finalScriptSig || input.finalScriptWitness);
+  if (allFinalized) return;
+  try {
+    psbt.finalizeAllInputs();
+  } catch (error) {
+    throw new Error(
+      `Unable to finalize the signed PSBT (missing or invalid signatures): ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
 }
 
 export function describePsbtInput(input: string): string {
@@ -144,7 +212,19 @@ export function describePsbtInput(input: string): string {
       ? `${summary.globalDleqProofs + summary.inputDleqProofs} DLEQ proof${summary.globalDleqProofs + summary.inputDleqProofs === 1 ? '' : 's'}`
       : undefined,
   ].filter(Boolean);
-  return parts.join(' · ') + (summary.warnings.length ? ` · warnings: ${summary.warnings.join(' ')}` : '');
+  let text = parts.join(' · ');
+  if (summary.silentPaymentOutputs > 0) {
+    // Run the full BIP-375 validation (DLEQ verification + deterministic
+    // output-script recomputation) whenever silent payment outputs exist.
+    const validation = validateBip375Psbt(bytes);
+    if (validation.verifiedDleqProofs > 0) text += ` · ${validation.verifiedDleqProofs} DLEQ proof${validation.verifiedDleqProofs === 1 ? '' : 's'} verified`;
+    if (validation.verifiedOutputScripts > 0) text += ` · ${validation.verifiedOutputScripts} SP output script${validation.verifiedOutputScripts === 1 ? '' : 's'} verified`;
+    if (validation.inProgress) text += ' · SP derivation in progress (shares/scripts incomplete)';
+    if (validation.errors.length) text += ` · ERRORS: ${validation.errors.join(' ')}`;
+    if (validation.warnings.length) text += ` · warnings: ${validation.warnings.join(' ')}`;
+    return text;
+  }
+  return text + (summary.warnings.length ? ` · warnings: ${summary.warnings.join(' ')}` : '');
 }
 
 
@@ -186,7 +266,13 @@ function bitcoinNetwork(networkName?: string): bitcoin.Network {
 
 
 
-export function createRbfReplacementFromRawTx(
+/**
+ * Builds an UNSIGNED RBF replacement for the demo flow only. Reducing the
+ * change output invalidates every existing signature (SIGHASH_ALL commits to
+ * outputs) and this function drops witness data, so the result can never be
+ * broadcast. Real RBF bumps must go back through the PSBT signing flow.
+ */
+export function createDemoRbfReplacementFromRawTx(
   rawTxHex: string,
   changeOutputIndex: number,
   extraFeeSat: number,
@@ -198,7 +284,7 @@ export function createRbfReplacementFromRawTx(
   }
   const changeOutput = original.outs[changeOutputIndex];
   const currentValue = Number(changeOutput.value);
-  if (currentValue - extraFeeSat < 546) throw new Error('Fee increase would reduce the change output below dust.');
+  if (currentValue - extraFeeSat < DUST_LIMIT_SAT) throw new Error('Fee increase would reduce the change output below dust.');
 
   const replacement = new bitcoin.Transaction();
   replacement.version = Math.max(2, original.version);
@@ -211,18 +297,6 @@ export function createRbfReplacementFromRawTx(
     replacement.addOutput(output.script, value);
   });
   return { rawTxHex: replacement.toHex(), txid: replacement.getId(), feeDeltaSat: extraFeeSat };
-}
-
-function bytesToHex(bytes: Uint8Array): string {
-  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
-}
-
-function hexToBytes(hex: string): Uint8Array {
-  const clean = hex.trim().toLowerCase();
-  if (clean.length % 2 !== 0 || !/^[0-9a-f]*$/.test(clean)) throw new Error('Invalid hex string.');
-  const bytes = new Uint8Array(clean.length / 2);
-  for (let i = 0; i < bytes.length; i += 1) bytes[i] = Number.parseInt(clean.slice(i * 2, i * 2 + 2), 16);
-  return bytes;
 }
 
 function safeAddressFromOutputScript(script: Uint8Array, network: bitcoin.Network): string | undefined {

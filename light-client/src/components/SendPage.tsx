@@ -23,6 +23,7 @@ import {
 } from '../payments/psbt';
 import { QrCode } from '../qr/QrCode';
 import { QrScanner } from '../qr/QrScanner';
+import { EditIcon, PasteIcon, ScanQrIcon } from './icons';
 import { useLightClientActions, useLightClientState } from '../state/LightClientProvider';
 import { enabledProviders, isOpenSpendableUtxo } from '../state/lightClientState';
 import type { PendingPaymentRequest, WalletSpendableUtxo, WalletTransaction } from '../state/types';
@@ -182,6 +183,13 @@ export function SendPage({ onDone }: { onDone(): void }) {
     try {
       const plan = createPlan();
       if (!plan) return;
+      if (state.demo.enabled) {
+        const demoTx = createUnsignedDemoRawTransaction(plan);
+        recordSentTransaction(demoTx.txid, plan.feeSat, demoTx.rawTxHex, 'Demo send created locally. No network broadcast was attempted.');
+        setMessage({ tone: 'success', text: `Demo transaction created locally: ${demoTx.txid}` });
+        onDone();
+        return;
+      }
       const rawTxHex = signPsbtLocallyOrThrow(plan);
       const result = await broadcastTransactionWithFallback(blockProviders, rawTxHex);
       recordSentTransaction(result.txid, plan.feeSat, rawTxHex);
@@ -205,7 +213,11 @@ export function SendPage({ onDone }: { onDone(): void }) {
   function handleSignedScan(value: string) {
     try {
       if (!psbtPlan) throw new Error('Create the unsigned PSBT first.');
-      const verified = verifySignedPsbtOutputs(value, psbtPlan.expectedOutputs, state.manifest?.network);
+      const verified = verifySignedPsbtOutputs(
+        value,
+        { expectedOutputs: psbtPlan.expectedOutputs, selectedUtxos: psbtPlan.selectedUtxos },
+        state.manifest?.network,
+      );
       setSignedTx({ rawTxHex: verified.rawTxHex, txid: verified.txid });
       setStep('ready-broadcast');
       setMessage({ tone: 'success', text: `Signed transaction verified. Outputs match. Txid: ${verified.txid}${verified.psbtInspection ? ` (${verified.psbtInspection})` : ''}` });
@@ -239,6 +251,7 @@ export function SendPage({ onDone }: { onDone(): void }) {
       confirmations: 0,
       rawTxHex,
       rbfChangeOutputIndex: rawTxHex ? 1 : undefined,
+      demo: state.demo.enabled || undefined,
       note: noteOverride ?? payment.message,
     };
     actions.addWalletTransaction(tx);
@@ -267,7 +280,12 @@ export function SendPage({ onDone }: { onDone(): void }) {
           <div className="space-y-5">
             <div className="grid gap-2 sm:grid-cols-3">
               {(['scan', 'enter', 'paste'] as ComposeMode[]).map((mode) => (
-                <Button key={mode} className={composeMode === mode ? 'border-indigo-500 bg-indigo-950 text-indigo-100' : ''} onClick={() => setComposeMode(mode)}>
+                <Button
+                  key={mode}
+                  className={`inline-flex items-center justify-center gap-2 ${composeMode === mode ? 'border-indigo-500 bg-indigo-950 text-indigo-100' : ''}`}
+                  onClick={() => setComposeMode(mode)}
+                >
+                  {mode === 'scan' ? <ScanQrIcon /> : mode === 'enter' ? <EditIcon /> : <PasteIcon />}
                   {mode === 'scan' ? 'Scan' : mode === 'enter' ? 'Enter' : 'Paste'}
                 </Button>
               ))}

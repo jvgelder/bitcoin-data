@@ -25,7 +25,7 @@ export function inspectBip375Psbt(input: PsbtInput): Bip375PsbtSummary {
 }
 
 export function summarizeBip375Envelope(envelope: PsbtEnvelope): Bip375PsbtSummary {
-  const warnings: string[] = [];
+  const warnings: string[] = [...envelope.issues];
   const globalEcdhShares = envelope.globalMap.entries.filter((entry) => entry.keyType === PSBT_GLOBAL_SP_ECDH_SHARE).length;
   const globalDleqProofs = envelope.globalMap.entries.filter((entry) => entry.keyType === PSBT_GLOBAL_SP_DLEQ).length;
   let inputEcdhShares = 0;
@@ -38,24 +38,41 @@ export function summarizeBip375Envelope(envelope: PsbtEnvelope): Bip375PsbtSumma
     inputDleqProofs += map.entries.filter((entry) => entry.keyType === PSBT_IN_SP_DLEQ).length;
   }
 
-  for (const map of envelope.outputMaps) {
+  for (const [index, map] of envelope.outputMaps.entries()) {
     const spInfoEntries = map.entries.filter((entry) => entry.keyType === PSBT_OUT_SP_V0_INFO);
     silentPaymentOutputs += spInfoEntries.length;
-    silentPaymentLabels += map.entries.filter((entry) => entry.keyType === PSBT_OUT_SP_V0_LABEL).length;
     for (const entry of spInfoEntries) {
+      if (entry.keyData.length !== 0) {
+        warnings.push(`Output ${index} PSBT_OUT_SP_V0_INFO must not carry key data.`);
+      }
       if (entry.value.length !== 66) {
         warnings.push(`Silent Payment output info should contain 33-byte scan and 33-byte spend keys; saw ${entry.value.length} bytes.`);
+      }
+    }
+    const labelEntries = map.entries.filter((entry) => entry.keyType === PSBT_OUT_SP_V0_LABEL);
+    silentPaymentLabels += labelEntries.length;
+    for (const entry of labelEntries) {
+      if (entry.keyData.length !== 0 || entry.value.length !== 4) {
+        warnings.push(`Output ${index} PSBT_OUT_SP_V0_LABEL must have no key data and a 4-byte little-endian value.`);
       }
     }
   }
 
   for (const entry of envelope.globalMap.entries) {
+    if (entry.keyType !== PSBT_GLOBAL_SP_ECDH_SHARE && entry.keyType !== PSBT_GLOBAL_SP_DLEQ) continue;
+    if (entry.keyData.length !== 33) {
+      warnings.push(`Global Silent Payment field 0x${entry.keyType.toString(16)} key data must be a 33-byte scan key; saw ${entry.keyData.length} bytes.`);
+    }
     if ((entry.keyType === PSBT_GLOBAL_SP_ECDH_SHARE && entry.value.length !== 33) || (entry.keyType === PSBT_GLOBAL_SP_DLEQ && entry.value.length !== 64)) {
       warnings.push(`Malformed global Silent Payment field 0x${entry.keyType.toString(16)} for scan key ${bytesToHex(entry.keyData)}.`);
     }
   }
   for (const [index, map] of envelope.inputMaps.entries()) {
     for (const entry of map.entries) {
+      if (entry.keyType !== PSBT_IN_SP_ECDH_SHARE && entry.keyType !== PSBT_IN_SP_DLEQ) continue;
+      if (entry.keyData.length !== 33) {
+        warnings.push(`Input ${index} Silent Payment field 0x${entry.keyType.toString(16)} key data must be a 33-byte scan key.`);
+      }
       if ((entry.keyType === PSBT_IN_SP_ECDH_SHARE && entry.value.length !== 33) || (entry.keyType === PSBT_IN_SP_DLEQ && entry.value.length !== 64)) {
         warnings.push(`Malformed input ${index} Silent Payment field 0x${entry.keyType.toString(16)}.`);
       }

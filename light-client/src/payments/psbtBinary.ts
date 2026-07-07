@@ -16,7 +16,7 @@ export interface PsbtMapSummary {
 }
 
 export interface PsbtEnvelope {
-  version: 0 | 2 | number;
+  version: number;
   isV2: boolean;
   hasUnsignedTx: boolean;
   inputCount?: number;
@@ -24,6 +24,8 @@ export interface PsbtEnvelope {
   globalMap: PsbtMapSummary;
   inputMaps: PsbtMapSummary[];
   outputMaps: PsbtMapSummary[];
+  /** BIP-174/370 structural violations detected while parsing. */
+  issues: string[];
 }
 
 export function psbtToBytes(input: PsbtInput): Uint8Array {
@@ -58,17 +60,50 @@ export function parsePsbtEnvelope(input: PsbtInput): PsbtEnvelope {
   const magic = reader.readBytes(PSBT_MAGIC_BYTES.length);
   if (!byteEquals(magic, PSBT_MAGIC_BYTES)) throw new Error('Not a PSBT: missing magic bytes.');
 
+  const issues: string[] = [];
   const globalMap = readMap(reader);
-  const hasUnsignedTx = globalMap.entries.some((entry) => entry.keyType === 0x00);
+  const unsignedTxEntry = globalMap.entries.find((entry) => entry.keyType === 0x00 && entry.keyData.length === 0);
+  const hasUnsignedTx = Boolean(unsignedTxEntry);
   const version = readGlobalVersion(globalMap);
-  const inputCount = readCompactCountGlobal(globalMap, 0x04);
-  const outputCount = readCompactCountGlobal(globalMap, 0x05);
+  let inputCount = readCompactCountGlobal(globalMap, 0x04);
+  let outputCount = readCompactCountGlobal(globalMap, 0x05);
+
+  if (version === 0) {
+    if (!hasUnsignedTx) {
+      issues.push('PSBTv0 must include PSBT_GLOBAL_UNSIGNED_TX (BIP-174).');
+    }
+    if (inputCount != null || outputCount != null) {
+      issues.push('PSBTv0 must not include PSBT_GLOBAL_INPUT_COUNT/OUTPUT_COUNT (BIP-370).');
+    }
+    if (unsignedTxEntry) {
+      try {
+        const counts = readUnsignedTxCounts(unsignedTxEntry.value);
+        inputCount = counts.inputCount;
+        outputCount = counts.outputCount;
+      } catch (error) {
+        issues.push(`Unable to parse PSBT_GLOBAL_UNSIGNED_TX: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+  } else if (version === 2) {
+    if (hasUnsignedTx) {
+      issues.push('PSBTv2 must exclude PSBT_GLOBAL_UNSIGNED_TX (BIP-370).');
+    }
+    if (!globalMap.entries.some((entry) => entry.keyType === 0x02 && entry.keyData.length === 0)) {
+      issues.push('PSBTv2 must include PSBT_GLOBAL_TX_VERSION (BIP-370).');
+    }
+    if (inputCount == null || outputCount == null) {
+      issues.push('PSBTv2 must include PSBT_GLOBAL_INPUT_COUNT and PSBT_GLOBAL_OUTPUT_COUNT (BIP-370).');
+    }
+  } else {
+    issues.push(`PSBT version ${version} is not defined (only 0 and 2 exist; BIP-370 explicitly skips 1).`);
+  }
+
   const inputMaps: PsbtMapSummary[] = [];
   const outputMaps: PsbtMapSummary[] = [];
-
   if (inputCount != null && outputCount != null) {
     for (let i = 0; i < inputCount; i += 1) inputMaps.push(readMap(reader));
     for (let i = 0; i < outputCount; i += 1) outputMaps.push(readMap(reader));
+    if (!reader.eof()) issues.push('Trailing bytes found after the final PSBT output map.');
   }
 
   return {
@@ -80,7 +115,90 @@ export function parsePsbtEnvelope(input: PsbtInput): PsbtEnvelope {
     globalMap,
     inputMaps,
     outputMaps,
+    issues,
   };
+}
+
+/**
+ * Reads the input/output counts of a serialized (unsigned) transaction so that
+ * PSBTv0 input/output maps can be parsed. BIP-174 requires the unsigned tx to
+ * be serialized without witnesses, but a marker/flag is tolerated defensively.
+ */
+function readUnsignedTxCounts(tx: Uint8Array): { inputCount: number; outputCount: number } {
+  const reader = new ByteReader(tx);
+  reader.readBytes(4); // nVersion
+  let inputCount = reader.readCompactSize();
+  let hasWitnessMarker = false;
+  if (inputCount === 0 && !reader.eof()) {
+    const flag = reader.readBytes(1)[0];
+    if (flag !== 0x01) throw new Error('Unexpected segwit flag in unsigned transaction.');
+    hasWitnessMarker = true;
+    inputCount = reader.readCompactSize();
+  }
+  for (let i = 0; i < inputCount; i += 1) {
+    reader.readBytes(36); // prevout
+    const scriptLen = reader.readCompactSize();
+    reader.readBytes(scriptLen);
+    reader.readBytes(4); // nSequence
+  }
+  const outputCount = reader.readCompactSize();
+  for (let i = 0; i < outputCount; i += 1) {
+    reader.readBytes(8); // amount
+    const scriptLen = reader.readCompactSize();
+    reader.readBytes(scriptLen);
+  }
+  if (hasWitnessMarker) throw new Error('Unsigned transaction must be serialized without witness data (BIP-174).');
+  return { inputCount, outputCount };
+}
+
+export interface ParsedTxOutput {
+  valueSat: bigint;
+  script: Uint8Array;
+}
+
+/**
+ * Parses the outputs of a fully serialized transaction (witnesses allowed),
+ * e.g. a PSBT_IN_NON_WITNESS_UTXO value.
+ */
+export function readTransactionOutputs(tx: Uint8Array): ParsedTxOutput[] {
+  const reader = new ByteReader(tx);
+  reader.readBytes(4); // nVersion
+  let inputCount = reader.readCompactSize();
+  let hasWitness = false;
+  if (inputCount === 0 && !reader.eof()) {
+    const flag = reader.readBytes(1)[0];
+    if (flag !== 0x01) throw new Error('Unexpected segwit flag in transaction.');
+    hasWitness = true;
+    inputCount = reader.readCompactSize();
+  }
+  for (let i = 0; i < inputCount; i += 1) {
+    reader.readBytes(36);
+    reader.readBytes(reader.readCompactSize());
+    reader.readBytes(4);
+  }
+  const outputs: ParsedTxOutput[] = [];
+  const outputCount = reader.readCompactSize();
+  for (let i = 0; i < outputCount; i += 1) {
+    const valueBytes = reader.readBytes(8);
+    let valueSat = 0n;
+    for (let b = 7; b >= 0; b -= 1) valueSat = (valueSat << 8n) | BigInt(valueBytes[b]);
+    outputs.push({ valueSat, script: reader.readBytes(reader.readCompactSize()) });
+  }
+  if (hasWitness) {
+    for (let i = 0; i < inputCount; i += 1) {
+      const stackItems = reader.readCompactSize();
+      for (let w = 0; w < stackItems; w += 1) reader.readBytes(reader.readCompactSize());
+    }
+  }
+  reader.readBytes(4); // nLockTime
+  return outputs;
+}
+
+/** Extracts the scriptPubKey from a PSBT_IN_WITNESS_UTXO value (amount || script). */
+export function parseWitnessUtxoScript(value: Uint8Array): Uint8Array {
+  const reader = new ByteReader(value);
+  reader.readBytes(8); // amount
+  return reader.readBytes(reader.readCompactSize());
 }
 
 export function psbtToBase64(input: PsbtInput): string {
@@ -96,7 +214,8 @@ function readMap(reader: ByteReader): PsbtMapSummary {
   const seen = new Set<string>();
   const duplicateKeys: string[] = [];
 
-  while (!reader.eof()) {
+  while (true) {
+    if (reader.eof()) throw new Error('Truncated PSBT: map is not terminated with a 0x00 separator.');
     const keyLen = reader.readCompactSize();
     if (keyLen === 0) break;
     const key = reader.readBytes(keyLen);
@@ -146,9 +265,18 @@ class ByteReader {
   readCompactSize(): number {
     const first = this.readUint8();
     if (first < 0xfd) return first;
-    if (first === 0xfd) return this.readUint16LE();
-    if (first === 0xfe) return this.readUint32LE();
+    if (first === 0xfd) {
+      const value = this.readUint16LE();
+      if (value < 0xfd) throw new Error('Non-canonical compact-size encoding (BIP-174 requires minimal encoding).');
+      return value;
+    }
+    if (first === 0xfe) {
+      const value = this.readUint32LE();
+      if (value < 0x10000) throw new Error('Non-canonical compact-size encoding (BIP-174 requires minimal encoding).');
+      return value;
+    }
     const value = this.readUint64LE();
+    if (value < 0x100000000n) throw new Error('Non-canonical compact-size encoding (BIP-174 requires minimal encoding).');
     if (value > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error('PSBT compact-size value exceeds safe JavaScript integer range.');
     return Number(value);
   }
@@ -159,15 +287,13 @@ class ByteReader {
   }
 
   private readUint16LE(): number {
-    const value = this.bytes[this.offset] | (this.bytes[this.offset + 1] << 8);
-    this.readBytes(2);
-    return value;
+    const bytes = this.readBytes(2);
+    return bytes[0] | (bytes[1] << 8);
   }
 
   private readUint32LE(): number {
-    const value = readUint32LE(this.bytes, this.offset);
-    this.readBytes(4);
-    return value;
+    const bytes = this.readBytes(4);
+    return readUint32LE(bytes, 0);
   }
 
   private readUint64LE(): bigint {
@@ -178,7 +304,7 @@ class ByteReader {
   }
 }
 
-function readUint32LE(bytes: Uint8Array, offset: number): number {
+export function readUint32LE(bytes: Uint8Array, offset: number): number {
   if (offset + 4 > bytes.length) throw new Error('Truncated uint32.');
   return (
     bytes[offset] |

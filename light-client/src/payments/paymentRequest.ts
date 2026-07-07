@@ -1,9 +1,13 @@
 import '../crypto/initBitcoinJs';
 import * as bitcoin from 'bitcoinjs-lib';
 import { isPsbtText } from './psbtBinary';
+import { decodeSilentPaymentAddress, isValidSilentPaymentAddress } from '../keys/silentPaymentAddress';
 import type { AddressScriptType, PendingPaymentRequest } from '../state/types';
 
 const SATS_PER_BTC = 100_000_000;
+const MAX_BTC_SUPPLY = 21_000_000;
+const MAX_PAYMENT_RESPONSE_BYTES = 64 * 1024;
+const PAYMENT_URL_TIMEOUT_MS = 15_000;
 
 export interface DetectedPaymentInput {
   kind: 'bitcoin-uri' | 'bip73-url' | 'payment-url' | 'address' | 'silent-payment' | 'psbt' | 'unknown';
@@ -24,6 +28,9 @@ export async function resolveScannedPaymentRequest(rawText: string, signal?: Abo
   }
 
   if (isSilentPaymentAddress(value)) {
+    // Anything that *looks* like an SP address must fully validate; otherwise a
+    // typo'd sp1... string would be accepted as a destination.
+    decodeSilentPaymentAddress(value);
     return {
       address: value,
       source: 'silent-payment',
@@ -33,14 +40,18 @@ export async function resolveScannedPaymentRequest(rawText: string, signal?: Abo
   }
 
   if (/^https?:\/\//i.test(value)) {
+    assertSafePaymentUrl(value);
     const response = await fetch(value, {
       method: 'GET',
       headers: { Accept: 'text/uri-list' },
-      signal,
+      signal: signal ?? AbortSignal.timeout(PAYMENT_URL_TIMEOUT_MS),
     });
     if (!response.ok) throw new Error(`Payment request URL returned ${response.status} ${response.statusText}`);
     const contentType = response.headers.get('content-type') ?? '';
     const text = await response.text();
+    if (text.length > MAX_PAYMENT_RESPONSE_BYTES) {
+      throw new Error('Payment request response exceeded the 64 KiB safety limit.');
+    }
     const firstUri = firstUriListItem(text) ?? text.trim();
     if (!isBitcoinUri(firstUri)) {
       throw new Error(`Payment request did not return a bitcoin URI${contentType ? ` (${contentType})` : ''}.`);
@@ -58,10 +69,25 @@ export function parseBitcoinUri(uri: string, source: PendingPaymentRequest['sour
   }
 
   const withoutScheme = text.slice(text.indexOf(':') + 1);
-  const [rawAddress, query = ''] = withoutScheme.split('?');
+  const queryIndex = withoutScheme.indexOf('?');
+  const rawAddress = queryIndex === -1 ? withoutScheme : withoutScheme.slice(0, queryIndex);
+  const query = queryIndex === -1 ? '' : withoutScheme.slice(queryIndex + 1);
   const address = decodeURIComponent(rawAddress.trim());
   if (!address) throw new Error('Bitcoin URI did not contain an address.');
   const params = new URLSearchParams(query);
+  for (const key of params.keys()) {
+    // BIP-21: variables prefixed with req- are required; a wallet that does not
+    // understand them MUST treat the URI as invalid.
+    if (/^req-/i.test(key)) {
+      throw new Error(`Bitcoin URI contains an unsupported required parameter "${key}". Refusing to pay without honoring it.`);
+    }
+  }
+  if (params.has('r')) {
+    // BIP-72: when r= is present the address/amount are backwards-compat only
+    // and the payment request at the URL takes precedence. Silently paying the
+    // fallback address would ignore the merchant's real request.
+    throw new Error('Bitcoin URI uses a BIP-72 payment request (r= parameter), which this client does not support yet.');
+  }
   const amount = params.get('amount');
   return {
     address,
@@ -72,6 +98,39 @@ export function parseBitcoinUri(uri: string, source: PendingPaymentRequest['sour
     original,
     detectedType: detectScriptType(address),
   };
+}
+
+/** Formats an integer satoshi amount as a BIP-21 BTC decimal string. */
+export function satsToBtcString(amountSat: number): string {
+  if (!Number.isSafeInteger(amountSat) || amountSat <= 0) throw new Error('Amount must be a positive integer number of sats.');
+  if (amountSat > MAX_BTC_SUPPLY * SATS_PER_BTC) throw new Error('BTC amount exceeds the 21,000,000 BTC supply.');
+  const whole = Math.floor(amountSat / SATS_PER_BTC);
+  const fraction = String(amountSat % SATS_PER_BTC).padStart(8, '0').replace(/0+$/, '');
+  return fraction ? `${whole}.${fraction}` : String(whole);
+}
+
+export interface BitcoinUriParams {
+  address: string;
+  amountSat?: number;
+  label?: string;
+  message?: string;
+}
+
+/**
+ * Builds a BIP-21 payment URI (the inverse of parseBitcoinUri). Parameters are
+ * percent-encoded; the amount is rendered as a BTC decimal per the BIP.
+ */
+export function buildBitcoinUri({ address, amountSat, label, message }: BitcoinUriParams): string {
+  const cleanAddress = address.trim();
+  if (!cleanAddress) throw new Error('Enter an address for the payment request.');
+  if (detectScriptType(cleanAddress) === 'unknown') {
+    throw new Error('Address is not valid for the active Bitcoin network or is not a recognized Silent Payment address.');
+  }
+  const params: string[] = [];
+  if (amountSat != null) params.push(`amount=${satsToBtcString(amountSat)}`);
+  if (label?.trim()) params.push(`label=${encodeURIComponent(label.trim())}`);
+  if (message?.trim()) params.push(`message=${encodeURIComponent(message.trim())}`);
+  return params.length ? `bitcoin:${cleanAddress}?${params.join('&')}` : `bitcoin:${cleanAddress}`;
 }
 
 export function parseManualAddressPayment(address: string, amountBtc: string, message?: string, allowMissingAmount = false): PendingPaymentRequest {
@@ -112,7 +171,9 @@ export function detectPaymentInput(value: string): DetectedPaymentInput {
 
 export function detectScriptType(address: string): AddressScriptType {
   const clean = address.trim();
-  if (isSilentPaymentAddress(clean)) return 'silent-payment';
+  if (isSilentPaymentAddress(clean)) {
+    return isValidSilentPaymentAddress(clean) ? 'silent-payment' : 'unknown';
+  }
   try {
     const script = bitcoin.address.toOutputScript(clean, bitcoin.networks.bitcoin);
     if (script.length === 34 && script[0] === 0x51 && script[1] === 0x20) return 'p2tr';
@@ -162,5 +223,17 @@ function firstUriListItem(text: string): string | undefined {
 function btcToSats(value: string): number {
   if (!/^\d+(\.\d{1,8})?$/.test(value)) throw new Error('Invalid BTC amount. Use up to 8 decimal places.');
   const [whole, fraction = ''] = value.split('.');
-  return Number(whole) * SATS_PER_BTC + Number(fraction.padEnd(8, '0'));
+  const wholeBtc = Number(whole);
+  if (wholeBtc > MAX_BTC_SUPPLY) throw new Error('BTC amount exceeds the 21,000,000 BTC supply.');
+  const sats = wholeBtc * SATS_PER_BTC + Number(fraction.padEnd(8, '0'));
+  if (!Number.isSafeInteger(sats)) throw new Error('BTC amount cannot be represented exactly.');
+  return sats;
+}
+
+function assertSafePaymentUrl(value: string): void {
+  const url = new URL(value);
+  const isLoopback = url.hostname === 'localhost' || url.hostname === '127.0.0.1' || url.hostname === '::1';
+  if (url.protocol !== 'https:' && !isLoopback) {
+    throw new Error('Payment request URLs must use https (plain http is only allowed for localhost testing).');
+  }
 }

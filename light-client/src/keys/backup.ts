@@ -1,9 +1,16 @@
 import type { LightClientState, WalletLabel, WalletSpendableUtxo, WalletSummaryState, WalletTransaction } from '../state/types';
 import type { WalletKeyMaterial } from './walletKeys';
-import { bytesToHex, hexToBytes, importWalletKeyMaterial, parseWalletKeyText } from './walletKeys';
+import { importWalletKeyMaterial, parseWalletKeyText } from './walletKeys';
+import { bytesToHex, hexToBytes } from '../utils/bytes';
 
 const BACKUP_VERSION = 2;
-const PBKDF2_ITERATIONS = 250_000;
+const ENCRYPTED_BACKUP_FORMAT = 'bitcoindata-sp-light-client-encrypted-backup';
+// OWASP (2023+) recommends >= 600k iterations for PBKDF2-HMAC-SHA256.
+const PBKDF2_ITERATIONS = 600_000;
+// Bounds applied when reading `iterations` back from a backup file: the lower
+// bound blocks downgrade-to-trivial-KDF tampering, the upper bound blocks DoS.
+const PBKDF2_MIN_ITERATIONS = 100_000;
+const PBKDF2_MAX_ITERATIONS = 10_000_000;
 
 export interface WalletHistoryImport {
   wallet?: Partial<WalletSummaryState>;
@@ -127,7 +134,7 @@ export async function maybeDecryptBackupText(text: string, password?: string): P
   const trimmed = text.trim();
   if (!trimmed.startsWith('{')) return text;
   const parsed = JSON.parse(trimmed) as Record<string, unknown>;
-  if (parsed.format !== 'bitcoindata-sp-light-client-encrypted-backup') return text;
+  if (parsed.format !== ENCRYPTED_BACKUP_FORMAT) return text;
   if (!password) throw new Error('This backup is encrypted. Enter the passphrase used when it was created.');
   return decryptBackupText(parsed, password);
 }
@@ -136,9 +143,32 @@ export async function decryptBackupText(parsed: Record<string, unknown>, passwor
   const salt = hexToBytes(requiredString(parsed.salt, 'salt'));
   const iv = hexToBytes(requiredString(parsed.iv, 'iv'));
   const ciphertext = hexToBytes(requiredString(parsed.ciphertext, 'ciphertext'));
-  const key = await deriveAesKey(password, salt);
-  const decrypted = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: toArrayBuffer(iv) }, key, toArrayBuffer(ciphertext));
+  const iterations = requiredIterations(parsed.iterations);
+  const key = await deriveAesKey(password, salt, iterations);
+  let decrypted: ArrayBuffer;
+  try {
+    decrypted = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: toArrayBuffer(iv), additionalData: backupAad() },
+      key,
+      toArrayBuffer(ciphertext),
+    );
+  } catch {
+    throw new Error('Unable to decrypt backup: wrong passphrase or the file has been modified.');
+  }
   return new TextDecoder().decode(decrypted);
+}
+
+function requiredIterations(value: unknown): number {
+  const iterations = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : undefined;
+  if (iterations == null || !Number.isInteger(iterations)) {
+    throw new Error('Encrypted backup missing PBKDF2 iteration count.');
+  }
+  if (iterations < PBKDF2_MIN_ITERATIONS || iterations > PBKDF2_MAX_ITERATIONS) {
+    throw new Error(
+      `Encrypted backup iteration count ${iterations} is outside the accepted range [${PBKDF2_MIN_ITERATIONS}, ${PBKDF2_MAX_ITERATIONS}].`,
+    );
+  }
+  return iterations;
 }
 
 export function parseWalletHistoryImport(text: string): WalletHistoryImport {
@@ -161,13 +191,16 @@ export function parseWalletHistoryImport(text: string): WalletHistoryImport {
 }
 
 export async function encryptBackupText(plainText: string, password: string): Promise<string> {
+  if (!password) throw new Error('A passphrase is required to encrypt a backup.');
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const key = await deriveAesKey(password, salt);
+  const key = await deriveAesKey(password, salt, PBKDF2_ITERATIONS);
   const encoded = new TextEncoder().encode(plainText);
-  const ciphertext = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: toArrayBuffer(iv) }, key, toArrayBuffer(encoded)));
+  const ciphertext = new Uint8Array(
+    await crypto.subtle.encrypt({ name: 'AES-GCM', iv: toArrayBuffer(iv), additionalData: backupAad() }, key, toArrayBuffer(encoded)),
+  );
   const payload = {
-    format: 'bitcoindata-sp-light-client-encrypted-backup',
+    format: ENCRYPTED_BACKUP_FORMAT,
     version: BACKUP_VERSION,
     kdf: 'PBKDF2-HMAC-SHA256',
     iterations: PBKDF2_ITERATIONS,
@@ -180,19 +213,24 @@ export async function encryptBackupText(plainText: string, password: string): Pr
 }
 
 function parseOptionalKeyMaterial(parsed: Record<string, unknown>): WalletKeyMaterial | undefined {
+  const keySource = parsed.key_material && typeof parsed.key_material === 'object'
+    ? (parsed.key_material as Record<string, unknown>)
+    : parsed;
+  const descriptor = asString(keySource.descriptor ?? parsed.descriptor);
+  const privateScanKey = asString(keySource.private_scan_key ?? keySource.privateScanKey);
+
+  // No key material in the backup at all: legitimate (history-only import).
+  if (!descriptor && !privateScanKey) return undefined;
+
+  // Key material IS present: malformed keys must fail loudly rather than be
+  // silently dropped, or the user believes their keys were imported.
   try {
-    const keySource = parsed.key_material && typeof parsed.key_material === 'object'
-      ? (parsed.key_material as Record<string, unknown>)
-      : parsed;
-    const descriptor = asString(keySource.descriptor ?? parsed.descriptor);
     if (descriptor) return importWalletKeyMaterial(parseWalletKeyText(descriptor), 'imported');
-    const privateScanKey = asString(keySource.private_scan_key ?? keySource.privateScanKey);
     const spendPublicKey = asString(keySource.spend_public_key ?? keySource.spendPublicKey);
     const privateSpendKey = asString(keySource.private_spend_key ?? keySource.privateSpendKey);
-    if (!privateScanKey) return undefined;
-    return importWalletKeyMaterial({ privateScanKey, spendPublicKey, privateSpendKey }, 'imported');
-  } catch {
-    return undefined;
+    return importWalletKeyMaterial({ privateScanKey: privateScanKey!, spendPublicKey, privateSpendKey }, 'imported');
+  } catch (error) {
+    throw new Error(`Backup contains key material that could not be imported: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 
@@ -292,7 +330,7 @@ function backupFilename(keyMaterial: WalletKeyMaterial, encrypted: boolean): str
   return `silent-payment-light-client-${keyMaterial.mode}-${date}-${suffix}.txt`;
 }
 
-async function deriveAesKey(password: string, salt: Uint8Array): Promise<CryptoKey> {
+async function deriveAesKey(password: string, salt: Uint8Array, iterations: number): Promise<CryptoKey> {
   const baseKey = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, [
     'deriveKey',
   ]);
@@ -301,7 +339,7 @@ async function deriveAesKey(password: string, salt: Uint8Array): Promise<CryptoK
       name: 'PBKDF2',
       hash: 'SHA-256',
       salt: toArrayBuffer(salt),
-      iterations: PBKDF2_ITERATIONS,
+      iterations,
     },
     baseKey,
     { name: 'AES-GCM', length: 256 },
@@ -320,6 +358,10 @@ function downloadTextFile(filename: string, text: string): void {
   link.click();
   link.remove();
   URL.revokeObjectURL(url);
+}
+
+function backupAad(): Uint8Array<ArrayBuffer> {
+  return new TextEncoder().encode(`${ENCRYPTED_BACKUP_FORMAT}:v${BACKUP_VERSION}`);
 }
 
 function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {

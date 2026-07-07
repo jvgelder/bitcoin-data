@@ -1,9 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import type { WalletTransaction } from '../state/types';
 import { useLightClientActions, useLightClientState } from '../state/LightClientProvider';
-import { enabledProviders } from '../state/lightClientState';
-import { broadcastTransactionWithFallback, type BlockProviderConfig } from '../api/blockProviderApi';
-import { createRbfReplacementFromRawTx } from '../payments/psbt';
+import { createDemoRbfReplacementFromRawTx } from '../payments/psbt';
 import { formatDateTime, formatFiatFromSats, formatSats, shortHash } from '../utils/format';
 import { Badge, Button, Card, EmptyState, Field, Input, PrimaryButton } from './ui';
 
@@ -13,14 +11,6 @@ export function TransactionDetail({ transaction, onBack }: { transaction?: Walle
   const [extraFeeSat, setExtraFeeSat] = useState('500');
   const [rbfMessage, setRbfMessage] = useState<{ tone: 'error' | 'success' | 'info'; text: string }>();
   const label = transaction ? state.labels.find((entry) => entry.id === transaction.labelId) : undefined;
-  const blockProviders = useMemo<BlockProviderConfig[]>(() => enabledProviders(state.providers.blockProviders, state.providers.activeBlockProviderId).map((provider) => ({
-    name: provider.name,
-    url: provider.url,
-    apiKey: provider.apiKey,
-    apiKeyPlacement: provider.apiKeyPlacement,
-    apiKeyName: provider.apiKeyName,
-  })), [state.providers]);
-
   if (!transaction) {
     return (
       <Card title="Transaction">
@@ -39,19 +29,22 @@ export function TransactionDetail({ transaction, onBack }: { transaction?: Walle
       if (!transaction.rawTxHex || transaction.rbfChangeOutputIndex == null) {
         throw new Error('This transaction does not have the raw transaction/change-output metadata needed to build an RBF replacement. Recreate a replacement PSBT from the original wallet inputs instead.');
       }
-      const replacement = createRbfReplacementFromRawTx(transaction.rawTxHex, transaction.rbfChangeOutputIndex, Number(extraFeeSat));
-      setRbfMessage({ tone: 'info', text: `Replacement prepared: ${replacement.txid}. Broadcasting…` });
-      const result = await broadcastTransactionWithFallback(blockProviders, replacement.rawTxHex);
+      if (!transaction.demo) {
+        // Lowering the change output invalidates all existing signatures, so a
+        // real replacement must be rebuilt and re-signed through the PSBT flow.
+        throw new Error('RBF fee bumps require re-signing: create a new PSBT from the same inputs with a higher fee and sign it again. Direct raw-transaction replacement is only available in demo mode.');
+      }
+      const replacement = createDemoRbfReplacementFromRawTx(transaction.rawTxHex, transaction.rbfChangeOutputIndex, Number(extraFeeSat));
       actions.addWalletTransaction({
         ...transaction,
-        id: result.txid,
-        txid: result.txid,
+        id: replacement.txid,
+        txid: replacement.txid,
         feeSat: (transaction.feeSat ?? 0) + replacement.feeDeltaSat,
         rawTxHex: replacement.rawTxHex,
         dateTime: new Date().toISOString(),
-        note: `RBF replacement for ${shortHash(transaction.txid)}. Fee increased by ${formatSats(replacement.feeDeltaSat)}.`,
+        note: `Demo RBF replacement for ${shortHash(transaction.txid)}. Fee increased by ${formatSats(replacement.feeDeltaSat)}. No network broadcast was attempted.`,
       });
-      setRbfMessage({ tone: 'success', text: `Broadcast replacement through ${result.providerName}: ${result.txid}` });
+      setRbfMessage({ tone: 'success', text: `Demo replacement created locally: ${replacement.txid}` });
     } catch (error) {
       setRbfMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) });
     }
@@ -62,6 +55,7 @@ export function TransactionDetail({ transaction, onBack }: { transaction?: Walle
       <div className="mb-5 flex flex-wrap items-center gap-2">
         <Badge tone={transaction.direction === 'received' ? 'green' : 'yellow'}>{transaction.direction}</Badge>
         {transaction.confirmations != null ? <Badge>{transaction.confirmations} confirmations</Badge> : null}
+        {transaction.demo ? <Badge tone="yellow">demo</Badge> : null}
         {canRbf ? <Badge tone="blue">RBF candidate</Badge> : null}
       </div>
       <dl className="grid gap-4 text-sm sm:grid-cols-2">
