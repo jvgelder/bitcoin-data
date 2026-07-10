@@ -3,11 +3,13 @@ use btc_data_light_server::codec::elias_delta::encode_elias_delta_values;
 use btc_data_light_server::index::{
     decode_light_block_spent_ids, decode_stored_light_block, encode_light_block,
     light_block_output_count, skipped_txs_for_tweaks_count, to_packed_bytes, LightBlockInput,
-    StoredBlockResponseFilter, RESPONSE_LABEL_BUDGET_HUNDRED, RESPONSE_LABEL_BUDGET_TWO,
+    StoredBlockResponseFilter, STORAGE_OUTPUT_FLAG_REUSED, RESPONSE_LABEL_BUDGET_HUNDRED,
+    RESPONSE_LABEL_BUDGET_TWO,
 };
 use clap::Parser;
 use std::fs::{self, File, OpenOptions};
 use std::io::{BufWriter, Write};
+use std::mem::size_of;
 use std::path::{Path, PathBuf};
 
 const CSV_HEADER: &[&str] = &[
@@ -31,9 +33,13 @@ const CSV_HEADER: &[&str] = &[
     "stored_indexed_output_count",
     "response_candidate_output_count",
     "filtered_omitted_output_count",
+    "stored_reused_output_count",
+    "reuse_filter_omitted_output_count",
+    "reuse_filter_saved_response_block_bytes_labels100",
     "stored_tweak_entry_count",
     "response_tweak_entry_count",
     "filtered_omitted_tweak_entry_count",
+    "reuse_filter_omitted_tweak_entry_count",
     "stored_spend_entry_count",
     "response_spent_id_count",
     "filtered_omitted_spent_id_count",
@@ -193,6 +199,18 @@ fn block_stats_row(
         packed_response_len(&response_for_label_budget(RESPONSE_LABEL_BUDGET_TWO)?)?;
 
     let response_output_count = light_block_output_count(&response)?;
+
+    let stored_reused_output_count = stored
+        .outputs
+        .iter()
+        .filter(|output| (output.flags & STORAGE_OUTPUT_FLAG_REUSED) != 0)
+        .count();
+
+    let (
+        reuse_filter_omitted_output_count,
+        reuse_filter_omitted_tweak_entry_count,
+        reuse_filter_saved_response_block_bytes_labels100,
+    ) = reuse_filter_delta_stats(&stored, filter, &response, response_100_bytes.len())?;
     let estimated_response_full_key_bytes = response_100_bytes
         .len()
         .saturating_sub(response.truncated_output_hashes.len())
@@ -249,9 +267,13 @@ fn block_stats_row(
         stored_outputs.to_string(),
         response_outputs.to_string(),
         stored_outputs.saturating_sub(response_outputs).to_string(),
+        stored_reused_output_count.to_string(),
+        reuse_filter_omitted_output_count.to_string(),
+        reuse_filter_saved_response_block_bytes_labels100.to_string(),
         stored_tweaks.to_string(),
         response_tweaks.to_string(),
         stored_tweaks.saturating_sub(response_tweaks).to_string(),
+        reuse_filter_omitted_tweak_entry_count.to_string(),
         stored_spends.to_string(),
         response_spends.to_string(),
         stored_spends.saturating_sub(response_spends).to_string(),
@@ -270,6 +292,39 @@ fn block_stats_row(
         .to_string(),
     ];
     Ok(row.join(","))
+}
+
+
+fn reuse_filter_delta_stats(
+    stored: &btc_data_light_server::index::StoredLightBlockInput,
+    filter: StoredBlockResponseFilter,
+    response_with_filter: &LightBlockInput,
+    response_with_filter_bytes_labels100: usize,
+) -> anyhow::Result<(usize, usize, usize)> {
+    if !filter.filter_reuse {
+        return Ok((0, 0, 0));
+    }
+
+    let mut without_reuse_filter = filter;
+    without_reuse_filter.filter_reuse = false;
+    without_reuse_filter.labels = Some(RESPONSE_LABEL_BUDGET_HUNDRED);
+
+    let response_without_reuse_filter =
+        stored.to_filtered_response_input(without_reuse_filter)?;
+    let output_count_without_reuse_filter =
+        light_block_output_count(&response_without_reuse_filter)?;
+    let output_count_with_filter = light_block_output_count(response_with_filter)?;
+    let response_without_reuse_filter_bytes =
+        packed_response_len(&response_without_reuse_filter)?;
+
+    Ok((
+        output_count_without_reuse_filter.saturating_sub(output_count_with_filter),
+        response_without_reuse_filter
+            .tweaks
+            .len()
+            .saturating_sub(response_with_filter.tweaks.len()),
+        response_without_reuse_filter_bytes.saturating_sub(response_with_filter_bytes_labels100),
+    ))
 }
 
 fn packed_response_len(response: &LightBlockInput) -> anyhow::Result<usize> {
