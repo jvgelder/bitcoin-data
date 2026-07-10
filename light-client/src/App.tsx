@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { AddressBookPage } from './components/AddressBookPage';
 import { BackupPage } from './components/BackupPage';
 import { Dashboard } from './components/Dashboard';
 import { Header } from './components/Header';
@@ -43,6 +44,7 @@ export function App() {
       ) : null}
       {page === 'send' ? <SendPage onDone={() => setPage('wallet')} /> : null}
       {page === 'receive' ? <ReceivePage /> : null}
+      {page === 'addresses' ? <AddressBookPage /> : null}
       {page === 'backup' ? <BackupPage /> : null}
       {page === 'labels' ? <LabelEditor /> : null}
       {page === 'settings' ? <SettingsPage /> : null}

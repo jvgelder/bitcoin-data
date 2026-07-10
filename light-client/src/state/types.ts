@@ -5,7 +5,7 @@ import type { BlockSummary } from '../sync/lightBlock';
 export type WalletOutputStatus = 'tracked' | 'spend-signal' | 'confirmed-spent';
 export type ClientEventLevel = 'info' | 'warning' | 'error' | 'success';
 export type WalletFlowStep = 'onboarding' | 'cutthrough-choice' | 'offline-date' | 'wallet';
-export type AppPage = 'wallet' | 'send' | 'receive' | 'backup' | 'labels' | 'settings' | 'import' | 'transaction';
+export type AppPage = 'wallet' | 'send' | 'receive' | 'addresses' | 'backup' | 'labels' | 'settings' | 'import' | 'transaction';
 export type WalletSetupKind = 'generated' | 'watch-only' | 'descriptor' | 'history-import';
 export type FiatCurrency = 'EUR' | 'USD' | 'GBP' | 'CHF';
 export type ProviderKind = 'light-server' | 'esplora-blocks';
@@ -107,6 +107,14 @@ export interface LocalSyncState {
   recentBlocks: BlockSummary[];
 }
 
+export interface AddressBookEntry {
+  id: string;
+  name: string;
+  address: string;
+  detectedType?: AddressScriptType;
+  createdAt: string;
+}
+
 export interface WalletLabel {
   id: number;
   path: string[];
@@ -155,6 +163,7 @@ export interface LightClientState {
   walletKey?: WalletKeyMaterial;
   wallet: WalletSummaryState;
   labels: WalletLabel[];
+  addressBook: AddressBookEntry[];
   transactions: WalletTransaction[];
   demo: DemoState;
   walletOutputs: WalletOutputState[];

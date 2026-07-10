@@ -2,6 +2,7 @@ import type { BlockSummary } from '../sync/lightBlock';
 import type { ChainTip, HealthResponse, ManifestResponse } from '../api/types';
 import type { WalletKeyMaterial } from '../keys/walletKeys';
 import type {
+  AddressBookEntry,
   ClientEvent,
   ClientEventLevel,
   EndpointProvider,
@@ -95,6 +96,7 @@ export const initialLightClientState: LightClientState = {
   local: initialLocalState,
   wallet: initialWalletState,
   labels: defaultLabels,
+  addressBook: loadAddressBook(),
   transactions: [],
   demo: { enabled: false },
   walletOutputs: [],
@@ -652,4 +654,76 @@ function addManyEvents(events: ClientEvent[], additions: Array<[ClientEventLevel
     return acc;
   }, [...events]);
   return next.slice(-MAX_EVENTS);
+}
+
+const ADDRESS_BOOK_STORAGE_KEY = 'sp-light-client.address-book.v1';
+
+/** Loads the persisted address book; storage failures degrade to empty. */
+export function loadAddressBook(): AddressBookEntry[] {
+  try {
+    const raw = globalThis.localStorage?.getItem(ADDRESS_BOOK_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (entry): entry is AddressBookEntry =>
+        typeof entry === 'object' && entry !== null &&
+        typeof (entry as AddressBookEntry).id === 'string' &&
+        typeof (entry as AddressBookEntry).name === 'string' &&
+        typeof (entry as AddressBookEntry).address === 'string',
+    );
+  } catch {
+    return [];
+  }
+}
+
+function persistAddressBook(entries: AddressBookEntry[]): void {
+  try {
+    globalThis.localStorage?.setItem(ADDRESS_BOOK_STORAGE_KEY, JSON.stringify(entries));
+  } catch {
+    // The address book keeps working in-memory when storage is unavailable.
+  }
+}
+
+export function addAddressBookEntry(
+  state: LightClientState,
+  entry: Pick<AddressBookEntry, 'name' | 'address' | 'detectedType'>,
+): LightClientState {
+  const name = entry.name.trim();
+  const address = entry.address.trim();
+  if (!name) throw new Error('Give the address a name.');
+  if (!address) throw new Error('Enter an address.');
+  if (state.addressBook.some((existing) => existing.address === address)) {
+    throw new Error('This address is already in the address book.');
+  }
+  if (state.addressBook.some((existing) => existing.name.toLowerCase() === name.toLowerCase())) {
+    throw new Error('An address with this name already exists.');
+  }
+  const addressBook = [
+    ...state.addressBook,
+    {
+      id: globalThis.crypto?.randomUUID?.() ?? `ab-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      name,
+      address,
+      detectedType: entry.detectedType,
+      createdAt: new Date().toISOString(),
+    },
+  ].sort((left, right) => left.name.localeCompare(right.name));
+  persistAddressBook(addressBook);
+  return { ...state, addressBook };
+}
+
+export function removeAddressBookEntry(state: LightClientState, id: string): LightClientState {
+  const addressBook = state.addressBook.filter((entry) => entry.id !== id);
+  persistAddressBook(addressBook);
+  return { ...state, addressBook };
+}
+
+/** Case-insensitive name/address search used by the address book and send picker. */
+export function searchAddressBook(entries: AddressBookEntry[], query: string): AddressBookEntry[] {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return entries;
+  return entries.filter(
+    (entry) => entry.name.toLowerCase().includes(needle) || entry.address.toLowerCase().includes(needle),
+  );
 }

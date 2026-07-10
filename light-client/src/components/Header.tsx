@@ -40,7 +40,7 @@ export function Header({ page, onNavigate }: { page: AppPage; onNavigate(page: A
           </Button>
           {open ? (
             <div className="absolute right-0 z-20 mt-2 w-48 overflow-hidden rounded-2xl border border-slate-800 bg-slate-950 shadow-2xl shadow-black/40">
-              {(['backup', 'labels', 'settings', 'import'] as AppPage[]).map((item) => (
+              {(['addresses', 'backup', 'labels', 'settings', 'import'] as AppPage[]).map((item) => (
                 <GhostButton
                   key={item}
                   className={`w-full justify-start rounded-none ${page === item ? 'bg-slate-800 text-white' : ''}`}

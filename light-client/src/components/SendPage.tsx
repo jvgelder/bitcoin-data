@@ -23,10 +23,11 @@ import {
 } from '../payments/psbt';
 import { QrCode } from '../qr/QrCode';
 import { QrScanner } from '../qr/QrScanner';
-import { EditIcon, PasteIcon, ScanQrIcon } from './icons';
+import { AddressPicker } from './AddressPicker';
+import { EditIcon, PasteIcon, PlusIcon, ScanQrIcon, TrashIcon } from './icons';
 import { useLightClientActions, useLightClientState } from '../state/LightClientProvider';
 import { enabledProviders, isOpenSpendableUtxo } from '../state/lightClientState';
-import type { PendingPaymentRequest, WalletSpendableUtxo, WalletTransaction } from '../state/types';
+import type { AddressBookEntry, PendingPaymentRequest, WalletSpendableUtxo, WalletTransaction } from '../state/types';
 import { formatBtcFromSats, formatSats } from '../utils/format';
 import { Button, Card, Field, Input, PrimaryButton, Select } from './ui';
 
@@ -42,9 +43,9 @@ export function SendPage({ onDone }: { onDone(): void }) {
   const actions = useLightClientActions();
   const [step, setStep] = useState<SendStep>('compose');
   const [composeMode, setComposeMode] = useState<ComposeMode>('scan');
-  const [payment, setPayment] = useState<PendingPaymentRequest>();
+  const [payments, setPayments] = useState<PendingPaymentRequest[]>([]);
   const [pasteText, setPasteText] = useState('');
-  const [enterAddress, setEnterAddress] = useState('');
+  const [recipients, setRecipients] = useState<RecipientDraft[]>([makeRecipientDraft()]);
   const [amountInput, setAmountInput] = useState('');
   const [amountUnit, setAmountUnit] = useState<AmountUnit>('sats');
   const [note, setNote] = useState('');
@@ -87,7 +88,6 @@ export function SendPage({ onDone }: { onDone(): void }) {
   }, [spendFromLabelId, state.spendableUtxos]);
   const feeRate = feeMode === 'custom' ? customFeeRate : feeRates[feeMode];
   const pasteDetection = useMemo(() => detectPaymentInput(pasteText), [pasteText]);
-  const enterDetection = useMemo(() => detectPaymentInput(enterAddress), [enterAddress]);
 
   useEffect(() => {
     const text = pasteText.trim();
@@ -126,6 +126,18 @@ export function SendPage({ onDone }: { onDone(): void }) {
     setAmountUnit(nextUnit);
   }
 
+  function updateRecipient(key: string, patch: Partial<RecipientDraft>): void {
+    setRecipients((current) => current.map((row) => (row.key === key ? { ...row, ...patch } : row)));
+  }
+
+  function addRecipientRow(): void {
+    setRecipients((current) => [...current, makeRecipientDraft()]);
+  }
+
+  function removeRecipientRow(key: string): void {
+    setRecipients((current) => (current.length > 1 ? current.filter((row) => row.key !== key) : current));
+  }
+
   async function handleScan(value: string) {
     try {
       const detection = detectPaymentInput(value);
@@ -135,7 +147,7 @@ export function SendPage({ onDone }: { onDone(): void }) {
       }
       const resolved = await resolveScannedPaymentRequest(value);
       hydratePaymentFields(resolved);
-      setPayment(withOptionalAmount(resolved));
+      setPayments([withOptionalAmount(resolved)]);
       setStep('review');
       setMessage(undefined);
     } catch (error) {
@@ -147,7 +159,7 @@ export function SendPage({ onDone }: { onDone(): void }) {
     try {
       const resolved = await resolveScannedPaymentRequest(pasteText);
       hydratePaymentFields(resolved);
-      setPayment(withOptionalAmount(resolved));
+      setPayments([withOptionalAmount(resolved)]);
       setStep('review');
       setMessage(undefined);
     } catch (error) {
@@ -157,8 +169,16 @@ export function SendPage({ onDone }: { onDone(): void }) {
 
   function handleEnterReview() {
     try {
-      const parsed = parseManualAddressPayment(enterAddress, amountInputToBtcString(amountInput, amountUnit), note);
-      setPayment(parsed);
+      const active = recipients.filter((row) => row.address.trim() || row.amountInput.trim());
+      if (active.length === 0) throw new Error('Add at least one recipient.');
+      const parsed = active.map((row, index) => {
+        try {
+          return parseManualAddressPayment(row.address, amountInputToBtcString(row.amountInput, amountUnit), note);
+        } catch (error) {
+          throw new Error(`Recipient ${index + 1}: ${error instanceof Error ? error.message : String(error)}`);
+        }
+      });
+      setPayments(parsed);
       setStep('review');
       setMessage(undefined);
     } catch (error) {
@@ -167,9 +187,9 @@ export function SendPage({ onDone }: { onDone(): void }) {
   }
 
   function createPlan(): UnsignedPsbtPlan | undefined {
-    if (!payment) return undefined;
+    if (payments.length === 0) return undefined;
     const plan = createUnsignedPsbtPlan({
-      payment,
+      payments,
       utxos: selectedUtxos,
       changeAddress: changeAddress.trim() || undefined,
       feeRateSatVb: feeRate,
@@ -239,12 +259,13 @@ export function SendPage({ onDone }: { onDone(): void }) {
   }
 
   function recordSentTransaction(txid: string, feeSat: number, rawTxHex?: string, noteOverride?: string) {
-    if (!payment?.amountSat) return;
+    const totalSat = payments.reduce((total, entry) => total + (entry.amountSat ?? 0), 0);
+    if (totalSat <= 0) return;
     const tx: WalletTransaction = {
       id: txid,
       txid,
       direction: 'sent',
-      amountSat: payment.amountSat,
+      amountSat: totalSat,
       feeSat,
       dateTime: new Date().toISOString(),
       labelId: spendFromLabelId === 'all' ? selectedUtxos[0]?.labelId ?? 1 : spendFromLabelId,
@@ -252,7 +273,7 @@ export function SendPage({ onDone }: { onDone(): void }) {
       rawTxHex,
       rbfChangeOutputIndex: rawTxHex ? 1 : undefined,
       demo: state.demo.enabled || undefined,
-      note: noteOverride ?? payment.message,
+      note: noteOverride ?? payments[0]?.message,
     };
     actions.addWalletTransaction(tx);
     const spentIds = new Set(selectedUtxos.map((utxo) => utxo.id));
@@ -302,12 +323,28 @@ export function SendPage({ onDone }: { onDone(): void }) {
             {composeMode === 'enter' ? (
               <section className="rounded-2xl border border-slate-800 bg-slate-950/40 p-4">
                 <h3 className="font-semibold text-slate-100">Enter payment</h3>
+                <p className="mt-1 text-sm text-slate-400">Search saved names from the address book, or enter any address. Add more recipients to pay several addresses in one transaction.</p>
                 <div className="mt-4 grid gap-3">
-                  <Field label="Recipient address">
-                    <Input value={enterAddress} onChange={(event) => setEnterAddress(event.target.value)} placeholder="bc1p..., bc1q..., 3..., 1..., sp1..." />
-                  </Field>
-                  <p className="text-xs text-slate-500">Detected: {enterDetection.summary}</p>
+                  {recipients.map((row, index) => (
+                    <RecipientRow
+                      key={row.key}
+                      index={index}
+                      row={row}
+                      amountUnit={amountUnit}
+                      addressBook={state.addressBook}
+                      canRemove={recipients.length > 1}
+                      onChange={(patch) => updateRecipient(row.key, patch)}
+                      onRemove={() => removeRecipientRow(row.key)}
+                    />
+                  ))}
+                  <div>
+                    <Button className="inline-flex items-center gap-2" onClick={addRecipientRow}>
+                      <PlusIcon />
+                      Add recipient
+                    </Button>
+                  </div>
                   <PaymentOptions
+                    hideAmount
                     amountInput={amountInput}
                     setAmountInput={setAmountInput}
                     amountUnit={amountUnit}
@@ -361,15 +398,30 @@ export function SendPage({ onDone }: { onDone(): void }) {
           </div>
         ) : null}
 
-        {payment && step !== 'compose' ? (
+        {payments.length > 0 && step !== 'compose' ? (
           <div className="space-y-4">
             <div className="rounded-2xl border border-slate-800 bg-slate-950/50 p-4">
-              <div className="text-xs uppercase tracking-wide text-slate-500">Payment request</div>
-              <div className="mt-2 break-all font-mono text-sm text-slate-100">{payment.address}</div>
+              <div className="text-xs uppercase tracking-wide text-slate-500">
+                {payments.length === 1 ? 'Payment request' : `Payment request · ${payments.length} recipients`}
+              </div>
+              <ul className="mt-2 space-y-2">
+                {payments.map((entry, index) => {
+                  const saved = state.addressBook.find((candidate) => candidate.address === entry.address);
+                  return (
+                    <li key={`${entry.address}-${index}`} className="rounded-xl border border-slate-800/70 bg-slate-950/60 p-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                        <span className="font-medium text-slate-100">{saved ? saved.name : `Recipient ${index + 1}`}</span>
+                        <span className="text-slate-300">{entry.amountSat == null ? 'No amount' : formatSats(entry.amountSat)}</span>
+                      </div>
+                      <div className="mt-1 break-all font-mono text-xs text-slate-400">{entry.address}</div>
+                    </li>
+                  );
+                })}
+              </ul>
               <div className="mt-3 grid gap-3 sm:grid-cols-4">
-                <Info label="Amount" value={payment.amountSat == null ? 'No amount' : formatSats(payment.amountSat)} />
-                <Info label="Type" value={scriptTypeLabel(payment.detectedType)} />
-                <Info label="Source" value={paymentRequestDisplaySource(payment.source)} />
+                <Info label="Total" value={formatSats(payments.reduce((total, entry) => total + (entry.amountSat ?? 0), 0))} />
+                <Info label="Type" value={[...new Set(payments.map((entry) => scriptTypeLabel(entry.detectedType)))].join(', ')} />
+                <Info label="Source" value={paymentRequestDisplaySource(payments[0].source)} />
                 <Info label="Fee" value={`${feeRate} sat/vB (${feeMode})`} />
               </div>
             </div>
@@ -437,6 +489,8 @@ export function SendPage({ onDone }: { onDone(): void }) {
 }
 
 function PaymentOptions(props: {
+  /** Hide the single-amount field when per-recipient amounts are used. */
+  hideAmount?: boolean;
   amountInput: string;
   setAmountInput(value: string): void;
   amountUnit: AmountUnit;
@@ -456,6 +510,14 @@ function PaymentOptions(props: {
   return (
     <div className="grid gap-3">
       <div className="grid gap-3 sm:grid-cols-2">
+        {props.hideAmount ? (
+          <Field label="Amount unit" hint="Applies to every recipient amount above.">
+            <Select value={props.amountUnit} onChange={(event) => props.setAmountUnit(event.target.value as AmountUnit)}>
+              <option value="sats">sats</option>
+              <option value="btc">BTC</option>
+            </Select>
+          </Field>
+        ) : (
         <Field label={props.amountUnit === 'sats' ? 'Amount sats' : 'Amount BTC'} hint="Use sats for exact values, or BTC in millionth-BTC increments. Pasted URI amounts are filled automatically.">
           <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
             <Input
@@ -473,6 +535,7 @@ function PaymentOptions(props: {
             </Select>
           </div>
         </Field>
+        )}
         <Field label="Note">
           <Input value={props.note} onChange={(event) => props.setNote(event.target.value)} placeholder="Invoice, contact, memo" />
         </Field>
@@ -548,6 +611,68 @@ interface SpendableGroup {
   name: string;
   totalSat: number;
   count: number;
+}
+
+interface RecipientDraft {
+  key: string;
+  address: string;
+  amountInput: string;
+}
+
+function makeRecipientDraft(): RecipientDraft {
+  return {
+    key: globalThis.crypto?.randomUUID?.() ?? `r-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+    address: '',
+    amountInput: '',
+  };
+}
+
+function RecipientRow({
+  index,
+  row,
+  amountUnit,
+  addressBook,
+  canRemove,
+  onChange,
+  onRemove,
+}: {
+  index: number;
+  row: RecipientDraft;
+  amountUnit: AmountUnit;
+  addressBook: AddressBookEntry[];
+  canRemove: boolean;
+  onChange(patch: Partial<RecipientDraft>): void;
+  onRemove(): void;
+}) {
+  const detection = detectPaymentInput(row.address);
+  return (
+    <div className="rounded-xl border border-slate-800/70 bg-slate-950/60 p-3">
+      <div className="grid gap-3 sm:grid-cols-[2fr_1fr_auto]">
+        <Field label={`Recipient ${index + 1}`}>
+          <AddressPicker value={row.address} onChange={(address) => onChange({ address })} addressBook={addressBook} />
+        </Field>
+        <Field label={`Amount (${amountUnit})`}>
+          <Input
+            value={row.amountInput}
+            onChange={(event) => onChange({ amountInput: event.target.value })}
+            placeholder={amountUnit === 'sats' ? '25000' : '0.00025'}
+            inputMode="decimal"
+          />
+        </Field>
+        <div className="flex items-end">
+          <Button
+            className="inline-flex items-center gap-2 border-rose-900 text-rose-200 hover:bg-rose-950 disabled:opacity-40"
+            onClick={onRemove}
+            disabled={!canRemove}
+            aria-label={`Remove recipient ${index + 1}`}
+          >
+            <TrashIcon />
+          </Button>
+        </div>
+      </div>
+      {row.address.trim() ? <p className="mt-2 text-xs text-slate-500">Detected: {detection.summary}</p> : null}
+    </div>
+  );
 }
 
 function groupUtxosByLabel(utxos: WalletSpendableUtxo[], labels: Array<{ id: number; path: string[] }>): SpendableGroup[] {

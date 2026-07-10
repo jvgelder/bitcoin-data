@@ -12,6 +12,7 @@ import type { LightBlockRangeJson, LightClientQuery } from '../api/types';
 import { assertRangeContinuity, summarizeBlock } from '../sync/lightBlock';
 import type { WalletKeyMaterial } from '../keys/walletKeys';
 import type {
+  AddressBookEntry,
   EndpointProvider,
   FiatCurrency,
   LightClientState,
@@ -22,6 +23,7 @@ import type {
   WalletTransaction,
 } from './types';
 import {
+  addAddressBookEntry as addAddressBookEntryState,
   addWalletTransaction as addWalletTransactionState,
   appendClientEvent,
   applyBlocks,
@@ -47,6 +49,7 @@ import {
   setSettings as setSettingsState,
   setDemoMode as setDemoModeState,
   setTip,
+  removeAddressBookEntry as removeAddressBookEntryState,
   setSpendableUtxos as setSpendableUtxosState,
   setWalletKey as setWalletKeyState,
   setWalletTransactions as setWalletTransactionsState,
@@ -89,6 +92,8 @@ interface LightClientActions {
   setWalletTransactions(transactions: WalletTransaction[]): void;
   addWalletTransaction(transaction: WalletTransaction): void;
   setSpendableUtxos(utxos: WalletSpendableUtxo[]): void;
+  addAddressBookEntry(entry: Pick<AddressBookEntry, 'name' | 'address' | 'detectedType'>): void;
+  removeAddressBookEntry(id: string): void;
   upsertLabel(label: Pick<WalletLabel, 'id' | 'path'>): void;
   createNextLabel(path: string[]): void;
   setFiatDisplay(currency: FiatCurrency, fiatRatePerBtc: number): void;
@@ -340,6 +345,12 @@ export function LightClientProvider({ children }: { children: ReactNode }) {
       },
       setWalletTransactions(transactions) {
         updateState((current) => setWalletTransactionsState(current, transactions));
+      },
+      addAddressBookEntry(entry) {
+        updateState((current) => addAddressBookEntryState(current, entry));
+      },
+      removeAddressBookEntry(id) {
+        updateState((current) => removeAddressBookEntryState(current, id));
       },
       addWalletTransaction(transaction) {
         updateState((current) => addWalletTransactionState(current, transaction));

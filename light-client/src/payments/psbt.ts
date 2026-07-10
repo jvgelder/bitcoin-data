@@ -29,7 +29,8 @@ export interface UnsignedPsbtPlan {
 }
 
 interface CreatePsbtArgs {
-  payment: PendingPaymentRequest;
+  /** One or more recipients; every payment must carry an amount. */
+  payments: PendingPaymentRequest[];
   utxos: WalletSpendableUtxo[];
   changeAddress?: string;
   feeRateSatVb: number;
@@ -37,19 +38,26 @@ interface CreatePsbtArgs {
 }
 
 export function createUnsignedPsbtPlan(args: CreatePsbtArgs): UnsignedPsbtPlan {
-  const amountSat = args.payment.amountSat;
-  if (amountSat == null || amountSat <= 0) throw new Error('Payment request must contain an amount before creating a PSBT.');
+  if (args.payments.length === 0) throw new Error('Add at least one recipient before creating a PSBT.');
+  for (const [index, payment] of args.payments.entries()) {
+    if (payment.amountSat == null || payment.amountSat <= 0) {
+      throw new Error(`Recipient ${index + 1} (${payment.address.slice(0, 16)}…) must have an amount before creating a PSBT.`);
+    }
+    if (isSilentPaymentAddress(payment.address)) {
+      throw new Error(
+        'Sending to Silent Payment addresses requires BIP375 PSBTv2 output construction and DLEQ/share validation. The parser/validator scaffolding is present, but transaction construction is not enabled until confirmed input metadata and a BIP375-capable signer path are wired.',
+      );
+    }
+  }
   if (args.utxos.length === 0) {
     throw new Error('No confirmed spendable UTXOs are available yet. Sync/import confirmed UTXOs before creating PSBTs.');
   }
 
   const network = bitcoinNetwork(args.networkName);
-  if (isSilentPaymentAddress(args.payment.address)) {
-    throw new Error(
-      'Sending to Silent Payment addresses requires BIP375 PSBTv2 output construction and DLEQ/share validation. The parser/validator scaffolding is present, but transaction construction is not enabled until confirmed input metadata and a BIP375-capable signer path are wired.',
-    );
-  }
-  const recipientScript = bitcoin.address.toOutputScript(args.payment.address, network);
+  // Validate every recipient address for the active network up front.
+  for (const payment of args.payments) bitcoin.address.toOutputScript(payment.address, network);
+  const amountSat = args.payments.reduce((total, payment) => total + (payment.amountSat as number), 0);
+  const recipientOutputCount = args.payments.length;
   const selected: WalletSpendableUtxo[] = [];
   let inputTotal = 0;
   let feeSat = 0;
@@ -58,7 +66,7 @@ export function createUnsignedPsbtPlan(args: CreatePsbtArgs): UnsignedPsbtPlan {
   for (const utxo of [...args.utxos].sort((a, b) => a.valueSat - b.valueSat)) {
     selected.push(utxo);
     inputTotal += utxo.valueSat;
-    feeSat = estimateFeeSat(selected.length, args.changeAddress ? 2 : 1, args.feeRateSatVb);
+    feeSat = estimateFeeSat(selected.length, recipientOutputCount + (args.changeAddress ? 1 : 0), args.feeRateSatVb);
     changeSat = inputTotal - amountSat - feeSat;
     if (changeSat >= 0) break;
   }
@@ -87,7 +95,9 @@ export function createUnsignedPsbtPlan(args: CreatePsbtArgs): UnsignedPsbtPlan {
       },
     });
   }
-  psbt.addOutput({ address: args.payment.address, value: BigInt(amountSat) });
+  for (const payment of args.payments) {
+    psbt.addOutput({ address: payment.address, value: BigInt(payment.amountSat as number) });
+  }
   if (includeChangeOutput && args.changeAddress) psbt.addOutput({ address: args.changeAddress, value: BigInt(changeSat) });
 
   return {
