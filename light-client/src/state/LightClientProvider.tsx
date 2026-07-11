@@ -3,12 +3,15 @@ import {
   type ReactNode,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
 } from 'react';
 import { LightSyncApi } from '../api/lightSyncApi';
 import type { LightBlockRangeJson, LightClientQuery } from '../api/types';
+import { notifyNewTransactions } from '../notifications';
+import { recordSessionHeartbeat, saveScanProgress } from '../persistence';
 import { assertRangeContinuity, summarizeBlock } from '../sync/lightBlock';
 import type { WalletKeyMaterial } from '../keys/walletKeys';
 import type {
@@ -50,6 +53,7 @@ import {
   setDemoMode as setDemoModeState,
   setTip,
   removeAddressBookEntry as removeAddressBookEntryState,
+  setAppSettings as setAppSettingsState,
   setSpendableUtxos as setSpendableUtxosState,
   setWalletKey as setWalletKeyState,
   setWalletTransactions as setWalletTransactionsState,
@@ -94,6 +98,7 @@ interface LightClientActions {
   setSpendableUtxos(utxos: WalletSpendableUtxo[]): void;
   addAddressBookEntry(entry: Pick<AddressBookEntry, 'name' | 'address' | 'detectedType'>): void;
   removeAddressBookEntry(id: string): void;
+  setAppSettings(settings: Partial<LightClientState['appSettings']>): void;
   upsertLabel(label: Pick<WalletLabel, 'id' | 'path'>): void;
   createNextLabel(path: string[]): void;
   setFiatDisplay(currency: FiatCurrency, fiatRatePerBtc: number): void;
@@ -244,6 +249,44 @@ export function LightClientProvider({ children }: { children: ReactNode }) {
     [fetchAndApplyRange, runWithAbort, updateState],
   );
 
+  // --- Persistence & background behavior -----------------------------------
+
+  // Persist scan progress so a later session resumes from the last block.
+  useEffect(() => {
+    saveScanProgress(state.local);
+  }, [state.local]);
+
+  // Heartbeat: tab close cannot be observed, so record "last seen alive"
+  // periodically and on visibility changes for the next session to read.
+  useEffect(() => {
+    const startedAt = state.session.startedAt;
+    const beat = () => recordSessionHeartbeat(startedAt);
+    const interval = setInterval(beat, 30_000);
+    const onVisibility = () => beat();
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', onVisibility);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', onVisibility);
+    };
+  }, [state.session.startedAt]);
+
+  // Notify about newly recorded incoming transactions (skip the initial set).
+  const seenTxIdsRef = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    if (seenTxIdsRef.current === null) {
+      seenTxIdsRef.current = new Set(state.transactions.map((tx) => tx.id));
+      return;
+    }
+    const seen = seenTxIdsRef.current;
+    const fresh = state.transactions.filter((tx) => !seen.has(tx.id));
+    for (const tx of fresh) seen.add(tx.id);
+    if (fresh.length > 0 && stateRef.current.appSettings.notificationsEnabled) {
+      void notifyNewTransactions(fresh);
+    }
+  }, [state.transactions]);
+
   const syncToTip = useCallback(async () => {
     updateState(startSync);
     try {
@@ -288,6 +331,20 @@ export function LightClientProvider({ children }: { children: ReactNode }) {
       updateState((current) => failSync(current, errorMessage(error)));
     }
   }, [fetchAndApplyRange, runWithAbort, updateState, withLightServerFallback]);
+
+  // Background scan: while enabled, keep pulling new blocks periodically.
+  useEffect(() => {
+    if (!state.appSettings.backgroundScanEnabled) return undefined;
+    const interval = setInterval(() => {
+      const current = stateRef.current;
+      if (!current.appSettings.backgroundScanEnabled) return;
+      if (current.demo.enabled) return;
+      if (!current.wallet.setupComplete) return;
+      if (current.status === 'syncing' || current.status === 'connecting') return;
+      void syncToTip();
+    }, 60_000);
+    return () => clearInterval(interval);
+  }, [state.appSettings.backgroundScanEnabled, syncToTip]);
 
   const actions = useMemo<LightClientActions>(
     () => ({
@@ -348,6 +405,9 @@ export function LightClientProvider({ children }: { children: ReactNode }) {
       },
       addAddressBookEntry(entry) {
         updateState((current) => addAddressBookEntryState(current, entry));
+      },
+      setAppSettings(settings) {
+        updateState((current) => setAppSettingsState(current, settings));
       },
       removeAddressBookEntry(id) {
         updateState((current) => removeAddressBookEntryState(current, id));

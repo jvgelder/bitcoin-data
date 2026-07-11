@@ -1,8 +1,10 @@
+import { beginSession, loadAppSettings, loadScanProgress, saveAppSettings } from '../persistence';
 import type { BlockSummary } from '../sync/lightBlock';
 import type { ChainTip, HealthResponse, ManifestResponse } from '../api/types';
 import type { WalletKeyMaterial } from '../keys/walletKeys';
 import type {
   AddressBookEntry,
+  AppSettingsState,
   ClientEvent,
   ClientEventLevel,
   EndpointProvider,
@@ -93,7 +95,9 @@ export const initialLightClientState: LightClientState = {
     rangeCount: 100,
     rescanHeight: 0,
   },
-  local: initialLocalState,
+  appSettings: loadAppSettings(),
+  session: beginSession(),
+  local: { ...initialLocalState, ...loadScanProgress() },
   wallet: initialWalletState,
   labels: defaultLabels,
   addressBook: loadAddressBook(),
@@ -507,7 +511,7 @@ export function rescanFromHeight(state: LightClientState, height: number): Light
       startHeight: nextHeight,
       rescanHeight: nextHeight,
     },
-    local: initialLocalState,
+    local: { ...initialLocalState, ...loadScanProgress() },
     walletOutputs: state.walletOutputs.map((output) => ({
       ...output,
       status: output.status === 'confirmed-spent' ? output.status : 'tracked',
@@ -557,7 +561,7 @@ export function markSpendConfirmed(state: LightClientState, uid: number): LightC
 export function resetLocalSync(state: LightClientState): LightClientState {
   return {
     ...state,
-    local: initialLocalState,
+    local: { ...initialLocalState, ...loadScanProgress() },
     events: addEvent(state.events, 'warning', 'Local sync state reset'),
   };
 }
@@ -726,4 +730,10 @@ export function searchAddressBook(entries: AddressBookEntry[], query: string): A
   return entries.filter(
     (entry) => entry.name.toLowerCase().includes(needle) || entry.address.toLowerCase().includes(needle),
   );
+}
+
+export function setAppSettings(state: LightClientState, settings: Partial<AppSettingsState>): LightClientState {
+  const appSettings = { ...state.appSettings, ...settings };
+  saveAppSettings(appSettings);
+  return { ...state, appSettings };
 }

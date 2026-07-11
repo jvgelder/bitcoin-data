@@ -21,6 +21,19 @@ export interface SyncProfileState {
   maxBytes?: number;
 }
 
+export interface AppSettingsState {
+  /** Poll the light server for new blocks periodically while the app is open. */
+  backgroundScanEnabled: boolean;
+  /** Show a notification when a new incoming transaction is recorded. */
+  notificationsEnabled: boolean;
+}
+
+export interface SessionState {
+  startedAt: string;
+  /** Heartbeat time of the previous session (tab close cannot be observed). */
+  previousLastActiveAt?: string;
+}
+
 export interface SyncSettingsState {
   startHeight: number;
   rangeCount: number;
@@ -159,6 +172,8 @@ export interface LightClientState {
   providers: ProviderSettingsState;
   profile: SyncProfileState;
   settings: SyncSettingsState;
+  appSettings: AppSettingsState;
+  session: SessionState;
   local: LocalSyncState;
   walletKey?: WalletKeyMaterial;
   wallet: WalletSummaryState;

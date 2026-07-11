@@ -4,6 +4,7 @@ import type { FiatCurrency } from '../state/types';
 import { buildDemoWalletData } from '../demo/demoWallet';
 import type { BlockProviderConfig } from '../api/blockProviderApi';
 import { enabledProviders } from '../state/lightClientState';
+import { AppBehaviorPanel } from './AppBehaviorPanel';
 import { BlockTable } from './BlockTable';
 import { EventLog } from './EventLog';
 import { ProfilePanel } from './ProfilePanel';
@@ -55,6 +56,7 @@ export function SettingsPage() {
 
   return (
     <div className="space-y-5">
+      <AppBehaviorPanel />
       <ServerPanel />
       <Card title="Demo mode" subtitle="Loads realistic example transactions plus fake spendable UTXOs so the wallet, transaction detail, PSBT, and RBF screens can be tested without scanner state.">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

@@ -1,4 +1,7 @@
 import { useMemo, useState } from 'react';
+import { KeySaveStep, UnlockStoredKeyCard } from './KeyStorageSteps';
+import { loadStoredKeyInfo } from '../keys/keyStore';
+import type { WalletSetupKind } from '../state/types';
 import { downloadWalletBackup, parseWalletHistoryImportAsync } from '../keys/backup';
 import {
   generateFullPrivateKeyMaterial,
@@ -26,6 +29,8 @@ export function OnboardingFlow({ onComplete, onImport }: OnboardingFlowProps) {
   const [choice, setChoice] = useState<OnboardingChoice>();
   const [pendingKey, setPendingKey] = useState<WalletKeyMaterial>();
   const [needsCutthroughChoice, setNeedsCutthroughChoice] = useState(false);
+  const [keySavePrompt, setKeySavePrompt] = useState<{ keyMaterial: WalletKeyMaterial; setupKind: WalletSetupKind }>();
+  const [storedKeyInfo] = useState(loadStoredKeyInfo());
   const [needsOfflineDate, setNeedsOfflineDate] = useState(false);
   const [demoBusy, setDemoBusy] = useState(false);
   const [demoMessage, setDemoMessage] = useState<string>();
@@ -39,7 +44,17 @@ export function OnboardingFlow({ onComplete, onImport }: OnboardingFlowProps) {
 
   function completeGenerated(keyMaterial: WalletKeyMaterial) {
     actions.setWalletKey(keyMaterial);
-    actions.completeWalletSetup({ setupKind: 'generated', balanceSat: 0, importedHistory: false });
+    setKeySavePrompt({ keyMaterial, setupKind: 'generated' });
+  }
+
+  function finishKeySave(setupKind: WalletSetupKind) {
+    actions.completeWalletSetup({
+      setupKind,
+      importedHistory: false,
+      ...(setupKind === 'generated' ? { balanceSat: 0 } : {}),
+    });
+    setKeySavePrompt(undefined);
+    setPendingKey(undefined);
     onComplete();
   }
 
@@ -55,9 +70,12 @@ export function OnboardingFlow({ onComplete, onImport }: OnboardingFlowProps) {
     } else {
       actions.setProfile({ cutthrough: false, cutthroughStart: undefined, cutthroughTip: undefined });
     }
-    actions.completeWalletSetup({ setupKind: choice === 'descriptor' ? 'descriptor' : 'watch-only', importedHistory: false });
     setNeedsCutthroughChoice(false);
-    setPendingKey(undefined);
+    if (pendingKey) {
+      setKeySavePrompt({ keyMaterial: pendingKey, setupKind: choice === 'descriptor' ? 'descriptor' : 'watch-only' });
+      return;
+    }
+    actions.completeWalletSetup({ setupKind: choice === 'descriptor' ? 'descriptor' : 'watch-only', importedHistory: false });
     onComplete();
   }
 
@@ -80,6 +98,16 @@ export function OnboardingFlow({ onComplete, onImport }: OnboardingFlowProps) {
     }
   }
 
+  if (keySavePrompt) {
+    return (
+      <KeySaveStep
+        keyMaterial={keySavePrompt.keyMaterial}
+        setupKind={keySavePrompt.setupKind}
+        onDone={() => finishKeySave(keySavePrompt.setupKind)}
+      />
+    );
+  }
+
   if (needsCutthroughChoice && pendingKey) {
     return <CutthroughChoice keyMaterial={pendingKey} onBack={() => setNeedsCutthroughChoice(false)} onContinue={finishCutthrough} />;
   }
@@ -90,6 +118,19 @@ export function OnboardingFlow({ onComplete, onImport }: OnboardingFlowProps) {
 
   return (
     <div className="space-y-5">
+      {storedKeyInfo ? (
+        <UnlockStoredKeyCard
+          info={storedKeyInfo}
+          onUnlocked={(material, info) => {
+            actions.setWalletKey(material);
+            actions.completeWalletSetup({
+              setupKind: info.setupKind ?? (material.mode === 'full-private' ? 'generated' : 'watch-only'),
+              importedHistory: false,
+            });
+            onComplete();
+          }}
+        />
+      ) : null}
       <Card title="Start wallet setup" subtitle="Choose the key/import flow first. Sync and wallet screens appear after setup.">
         <div className="grid gap-3 md:grid-cols-2">
           <ChoiceButton
