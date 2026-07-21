@@ -29,9 +29,6 @@ export interface PsbtEnvelope {
 }
 
 export function psbtToBytes(input: PsbtInput): Uint8Array {
-  if (input instanceof Uint8Array) return input;
-  if (typeof input !== 'string') throw new Error('Input cannot be converted to bytes.');
-
   const text = input.trim();
   if (isHex(text)) return hexToBytes(text);
   if (isBase64(text)) return base64ToBytes(text);
