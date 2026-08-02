@@ -1,9 +1,6 @@
 //! `btc-data-stats` — runs the scan loop, emits per-block stats to sinks.
 
-use btc_data_core::source::BlockSource;
-#[cfg(feature = "ipc")]
-use btc_data_sources::IpcSource;
-use btc_data_sources::{EsploraSource, MultiSource, RestSource, RpcSource};
+use btc_data_sources::{build, SourceSpec};
 use btc_data_stats::checkpoint::CheckpointConfig;
 use btc_data_stats::scan::{scan, ScanConfig};
 use btc_data_stats::sinks::{Fanout, StatsCsvSink, StatsSink};
@@ -103,7 +100,18 @@ struct Cli {
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     let args = Cli::parse();
-    let source = build_source(&args)?;
+    let source = build(&SourceSpec {
+        rpc_urls: args.rpc_urls.clone(),
+        rpc_user: args.rpc_user.clone(),
+        rpc_pass: args.rpc_pass.clone(),
+        rpc_cookie_file: args.rpc_cookie_file.clone(),
+        rest_urls: args.rest_urls.clone(),
+        rest_undo_limits: None,
+        esplora_urls: args.esplora_urls.clone(),
+        esplora_min_gap_ms: args.esplora_min_gap_ms,
+        ipc_paths: args.ipc_paths.clone(),
+        ipc_threads: args.ipc_threads,
+    })?;
     let sink = build_sinks(&args).await?;
 
     let cfg = ScanConfig {
@@ -127,52 +135,6 @@ async fn main() -> anyhow::Result<()> {
     let stats = scan(source, sink, cfg).await?;
     stats.print_report();
     Ok(())
-}
-
-fn build_source(args: &Cli) -> anyhow::Result<Arc<dyn BlockSource>> {
-    let mut srcs: Vec<Box<dyn BlockSource>> = Vec::new();
-    for url in &args.rpc_urls {
-        srcs.push(Box::new(RpcSource::new_auto_auth(
-            url.clone(),
-            args.rpc_user.clone(),
-            args.rpc_pass.clone(),
-            args.rpc_cookie_file.clone(),
-        )?));
-    }
-    for base in &args.esplora_urls {
-        srcs.push(Box::new(EsploraSource::with_rate_limit(
-            base.clone(),
-            args.esplora_min_gap_ms,
-        )));
-    }
-    for base in &args.rest_urls {
-        srcs.push(Box::new(RestSource::new(base.clone())));
-    }
-
-    #[cfg(feature = "ipc")]
-    {
-        for path in &args.ipc_paths {
-            srcs.push(Box::new(IpcSource::connect_with_threads(
-                path.clone(),
-                args.ipc_threads,
-            )?));
-        }
-    }
-
-    #[cfg(not(feature = "ipc"))]
-    {
-        if !args.ipc_paths.is_empty() {
-            anyhow::bail!("--ipc requires building with --features ipc");
-        }
-    }
-    if srcs.is_empty() {
-        anyhow::bail!("supply at least one --rpc-url, --rest-url, --esplora, or --ipc source");
-    }
-    if srcs.len() == 1 {
-        Ok(Arc::from(srcs.into_iter().next().unwrap()))
-    } else {
-        Ok(Arc::new(MultiSource::new(srcs)))
-    }
 }
 
 async fn build_sinks(args: &Cli) -> anyhow::Result<Arc<dyn StatsSink>> {

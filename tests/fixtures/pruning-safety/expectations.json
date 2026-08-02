@@ -1,0 +1,1525 @@
+{
+  "cases": [
+    {
+      "name": "later-spend-baseline-fingerprints",
+      "scenario": "later-spend",
+      "full_output_keys": false,
+      "reuse": false,
+      "cut": false,
+      "snapshot": 1109,
+      "cut_start": 1108,
+      "blocks": [
+        {
+          "height": 1108,
+          "block_hash": "a883c927641ac11d140dfac62893b8055b32b40bceec830e9229f50c3fb5663e",
+          "previous_block_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "first_tid": 500,
+          "p2tr_output_count": 5,
+          "tweaks": [
+            {
+              "output_count": 3,
+              "tweak": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb"
+            }
+          ],
+          "fingerprint_bits": 32,
+          "fingerprint_hex": "5a12e6e1e1cc2fe2e9d11ae6",
+          "fingerprints": [
+            "5a12e6e1",
+            "e1cc2fe2",
+            "e9d11ae6"
+          ],
+          "spent_ids": [],
+          "spent_hex": "",
+          "output_offsets": [
+            1,
+            2,
+            4
+          ],
+          "full_output_keys_hex": ""
+        },
+        {
+          "height": 1109,
+          "block_hash": "8303b9b8d7e09ce3a44994a5aa4ffe7f091af2ac62ab72e02a8d4e475851eca8",
+          "previous_block_hash": "a883c927641ac11d140dfac62893b8055b32b40bceec830e9229f50c3fb5663e",
+          "first_tid": 505,
+          "p2tr_output_count": 1,
+          "tweaks": [],
+          "fingerprint_bits": 32,
+          "fingerprint_hex": "",
+          "fingerprints": [],
+          "spent_ids": [
+            502
+          ],
+          "spent_hex": "13ee",
+          "output_offsets": [],
+          "full_output_keys_hex": ""
+        }
+      ]
+    },
+    {
+      "name": "later-spend-reuse-fingerprints",
+      "scenario": "later-spend",
+      "full_output_keys": false,
+      "reuse": true,
+      "cut": false,
+      "snapshot": 1109,
+      "cut_start": 1108,
+      "blocks": [
+        {
+          "height": 1108,
+          "block_hash": "a883c927641ac11d140dfac62893b8055b32b40bceec830e9229f50c3fb5663e",
+          "previous_block_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "first_tid": 500,
+          "p2tr_output_count": 5,
+          "tweaks": [
+            {
+              "output_count": 3,
+              "tweak": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb"
+            }
+          ],
+          "fingerprint_bits": 32,
+          "fingerprint_hex": "5a12e6e1e1cc2fe2e9d11ae6",
+          "fingerprints": [
+            "5a12e6e1",
+            "e1cc2fe2",
+            "e9d11ae6"
+          ],
+          "spent_ids": [],
+          "spent_hex": "",
+          "output_offsets": [
+            1,
+            2,
+            4
+          ],
+          "full_output_keys_hex": ""
+        },
+        {
+          "height": 1109,
+          "block_hash": "8303b9b8d7e09ce3a44994a5aa4ffe7f091af2ac62ab72e02a8d4e475851eca8",
+          "previous_block_hash": "a883c927641ac11d140dfac62893b8055b32b40bceec830e9229f50c3fb5663e",
+          "first_tid": 505,
+          "p2tr_output_count": 1,
+          "tweaks": [],
+          "fingerprint_bits": 32,
+          "fingerprint_hex": "",
+          "fingerprints": [],
+          "spent_ids": [
+            502
+          ],
+          "spent_hex": "13ee",
+          "output_offsets": [],
+          "full_output_keys_hex": ""
+        }
+      ]
+    },
+    {
+      "name": "later-spend-cut-fingerprints",
+      "scenario": "later-spend",
+      "full_output_keys": false,
+      "reuse": false,
+      "cut": true,
+      "snapshot": 1109,
+      "cut_start": 1108,
+      "blocks": [
+        {
+          "height": 1108,
+          "block_hash": "a883c927641ac11d140dfac62893b8055b32b40bceec830e9229f50c3fb5663e",
+          "previous_block_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "first_tid": 500,
+          "p2tr_output_count": 5,
+          "tweaks": [
+            {
+              "output_count": 3,
+              "tweak": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb"
+            }
+          ],
+          "fingerprint_bits": 32,
+          "fingerprint_hex": "5a12e6e1e1cc2fe2e9d11ae6",
+          "fingerprints": [
+            "5a12e6e1",
+            "e1cc2fe2",
+            "e9d11ae6"
+          ],
+          "spent_ids": [],
+          "spent_hex": "",
+          "output_offsets": [
+            1,
+            2,
+            4
+          ],
+          "full_output_keys_hex": ""
+        },
+        {
+          "height": 1109,
+          "block_hash": "8303b9b8d7e09ce3a44994a5aa4ffe7f091af2ac62ab72e02a8d4e475851eca8",
+          "previous_block_hash": "a883c927641ac11d140dfac62893b8055b32b40bceec830e9229f50c3fb5663e",
+          "first_tid": 505,
+          "p2tr_output_count": 1,
+          "tweaks": [],
+          "fingerprint_bits": 32,
+          "fingerprint_hex": "",
+          "fingerprints": [],
+          "spent_ids": [
+            502
+          ],
+          "spent_hex": "13ee",
+          "output_offsets": [],
+          "full_output_keys_hex": ""
+        }
+      ]
+    },
+    {
+      "name": "later-spend-combined-fingerprints",
+      "scenario": "later-spend",
+      "full_output_keys": false,
+      "reuse": true,
+      "cut": true,
+      "snapshot": 1109,
+      "cut_start": 1108,
+      "blocks": [
+        {
+          "height": 1108,
+          "block_hash": "a883c927641ac11d140dfac62893b8055b32b40bceec830e9229f50c3fb5663e",
+          "previous_block_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "first_tid": 500,
+          "p2tr_output_count": 5,
+          "tweaks": [
+            {
+              "output_count": 3,
+              "tweak": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb"
+            }
+          ],
+          "fingerprint_bits": 32,
+          "fingerprint_hex": "5a12e6e1e1cc2fe2e9d11ae6",
+          "fingerprints": [
+            "5a12e6e1",
+            "e1cc2fe2",
+            "e9d11ae6"
+          ],
+          "spent_ids": [],
+          "spent_hex": "",
+          "output_offsets": [
+            1,
+            2,
+            4
+          ],
+          "full_output_keys_hex": ""
+        },
+        {
+          "height": 1109,
+          "block_hash": "8303b9b8d7e09ce3a44994a5aa4ffe7f091af2ac62ab72e02a8d4e475851eca8",
+          "previous_block_hash": "a883c927641ac11d140dfac62893b8055b32b40bceec830e9229f50c3fb5663e",
+          "first_tid": 505,
+          "p2tr_output_count": 1,
+          "tweaks": [],
+          "fingerprint_bits": 32,
+          "fingerprint_hex": "",
+          "fingerprints": [],
+          "spent_ids": [
+            502
+          ],
+          "spent_hex": "13ee",
+          "output_offsets": [],
+          "full_output_keys_hex": ""
+        }
+      ]
+    },
+    {
+      "name": "later-spend-baseline-full-keys",
+      "scenario": "later-spend",
+      "full_output_keys": true,
+      "reuse": false,
+      "cut": false,
+      "snapshot": 1109,
+      "cut_start": 1108,
+      "blocks": [
+        {
+          "height": 1108,
+          "block_hash": "a883c927641ac11d140dfac62893b8055b32b40bceec830e9229f50c3fb5663e",
+          "previous_block_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "first_tid": 500,
+          "p2tr_output_count": 5,
+          "tweaks": [
+            {
+              "output_count": 3,
+              "tweak": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb"
+            }
+          ],
+          "fingerprint_bits": 32,
+          "fingerprint_hex": "5a12e6e1e1cc2fe2e9d11ae6",
+          "fingerprints": [
+            "5a12e6e1",
+            "e1cc2fe2",
+            "e9d11ae6"
+          ],
+          "spent_ids": [],
+          "spent_hex": "",
+          "output_offsets": [
+            1,
+            2,
+            4
+          ],
+          "full_output_keys_hex": "312485c20f19c46016f1410595142efe0c30b6585c159ec81092f5c29b9858f675145061931c30a85bca7764571bc90e5c8cd36db29ab6bfd92ce4bc171e97ee041e9bc30082fdf9b3d6653bf84c2021db02977daf4c50b5513b039c6c239a61"
+        },
+        {
+          "height": 1109,
+          "block_hash": "8303b9b8d7e09ce3a44994a5aa4ffe7f091af2ac62ab72e02a8d4e475851eca8",
+          "previous_block_hash": "a883c927641ac11d140dfac62893b8055b32b40bceec830e9229f50c3fb5663e",
+          "first_tid": 505,
+          "p2tr_output_count": 1,
+          "tweaks": [],
+          "fingerprint_bits": 32,
+          "fingerprint_hex": "",
+          "fingerprints": [],
+          "spent_ids": [
+            502
+          ],
+          "spent_hex": "13ee",
+          "output_offsets": [],
+          "full_output_keys_hex": ""
+        }
+      ]
+    },
+    {
+      "name": "later-spend-reuse-full-keys",
+      "scenario": "later-spend",
+      "full_output_keys": true,
+      "reuse": true,
+      "cut": false,
+      "snapshot": 1109,
+      "cut_start": 1108,
+      "blocks": [
+        {
+          "height": 1108,
+          "block_hash": "a883c927641ac11d140dfac62893b8055b32b40bceec830e9229f50c3fb5663e",
+          "previous_block_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "first_tid": 500,
+          "p2tr_output_count": 5,
+          "tweaks": [
+            {
+              "output_count": 3,
+              "tweak": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb"
+            }
+          ],
+          "fingerprint_bits": 32,
+          "fingerprint_hex": "5a12e6e1e1cc2fe2e9d11ae6",
+          "fingerprints": [
+            "5a12e6e1",
+            "e1cc2fe2",
+            "e9d11ae6"
+          ],
+          "spent_ids": [],
+          "spent_hex": "",
+          "output_offsets": [
+            1,
+            2,
+            4
+          ],
+          "full_output_keys_hex": "312485c20f19c46016f1410595142efe0c30b6585c159ec81092f5c29b9858f675145061931c30a85bca7764571bc90e5c8cd36db29ab6bfd92ce4bc171e97ee041e9bc30082fdf9b3d6653bf84c2021db02977daf4c50b5513b039c6c239a61"
+        },
+        {
+          "height": 1109,
+          "block_hash": "8303b9b8d7e09ce3a44994a5aa4ffe7f091af2ac62ab72e02a8d4e475851eca8",
+          "previous_block_hash": "a883c927641ac11d140dfac62893b8055b32b40bceec830e9229f50c3fb5663e",
+          "first_tid": 505,
+          "p2tr_output_count": 1,
+          "tweaks": [],
+          "fingerprint_bits": 32,
+          "fingerprint_hex": "",
+          "fingerprints": [],
+          "spent_ids": [
+            502
+          ],
+          "spent_hex": "13ee",
+          "output_offsets": [],
+          "full_output_keys_hex": ""
+        }
+      ]
+    },
+    {
+      "name": "later-spend-cut-full-keys",
+      "scenario": "later-spend",
+      "full_output_keys": true,
+      "reuse": false,
+      "cut": true,
+      "snapshot": 1109,
+      "cut_start": 1108,
+      "blocks": [
+        {
+          "height": 1108,
+          "block_hash": "a883c927641ac11d140dfac62893b8055b32b40bceec830e9229f50c3fb5663e",
+          "previous_block_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "first_tid": 500,
+          "p2tr_output_count": 5,
+          "tweaks": [
+            {
+              "output_count": 3,
+              "tweak": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb"
+            }
+          ],
+          "fingerprint_bits": 32,
+          "fingerprint_hex": "5a12e6e1e1cc2fe2e9d11ae6",
+          "fingerprints": [
+            "5a12e6e1",
+            "e1cc2fe2",
+            "e9d11ae6"
+          ],
+          "spent_ids": [],
+          "spent_hex": "",
+          "output_offsets": [
+            1,
+            2,
+            4
+          ],
+          "full_output_keys_hex": "312485c20f19c46016f1410595142efe0c30b6585c159ec81092f5c29b9858f675145061931c30a85bca7764571bc90e5c8cd36db29ab6bfd92ce4bc171e97ee041e9bc30082fdf9b3d6653bf84c2021db02977daf4c50b5513b039c6c239a61"
+        },
+        {
+          "height": 1109,
+          "block_hash": "8303b9b8d7e09ce3a44994a5aa4ffe7f091af2ac62ab72e02a8d4e475851eca8",
+          "previous_block_hash": "a883c927641ac11d140dfac62893b8055b32b40bceec830e9229f50c3fb5663e",
+          "first_tid": 505,
+          "p2tr_output_count": 1,
+          "tweaks": [],
+          "fingerprint_bits": 32,
+          "fingerprint_hex": "",
+          "fingerprints": [],
+          "spent_ids": [
+            502
+          ],
+          "spent_hex": "13ee",
+          "output_offsets": [],
+          "full_output_keys_hex": ""
+        }
+      ]
+    },
+    {
+      "name": "later-spend-combined-full-keys",
+      "scenario": "later-spend",
+      "full_output_keys": true,
+      "reuse": true,
+      "cut": true,
+      "snapshot": 1109,
+      "cut_start": 1108,
+      "blocks": [
+        {
+          "height": 1108,
+          "block_hash": "a883c927641ac11d140dfac62893b8055b32b40bceec830e9229f50c3fb5663e",
+          "previous_block_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "first_tid": 500,
+          "p2tr_output_count": 5,
+          "tweaks": [
+            {
+              "output_count": 3,
+              "tweak": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb"
+            }
+          ],
+          "fingerprint_bits": 32,
+          "fingerprint_hex": "5a12e6e1e1cc2fe2e9d11ae6",
+          "fingerprints": [
+            "5a12e6e1",
+            "e1cc2fe2",
+            "e9d11ae6"
+          ],
+          "spent_ids": [],
+          "spent_hex": "",
+          "output_offsets": [
+            1,
+            2,
+            4
+          ],
+          "full_output_keys_hex": "312485c20f19c46016f1410595142efe0c30b6585c159ec81092f5c29b9858f675145061931c30a85bca7764571bc90e5c8cd36db29ab6bfd92ce4bc171e97ee041e9bc30082fdf9b3d6653bf84c2021db02977daf4c50b5513b039c6c239a61"
+        },
+        {
+          "height": 1109,
+          "block_hash": "8303b9b8d7e09ce3a44994a5aa4ffe7f091af2ac62ab72e02a8d4e475851eca8",
+          "previous_block_hash": "a883c927641ac11d140dfac62893b8055b32b40bceec830e9229f50c3fb5663e",
+          "first_tid": 505,
+          "p2tr_output_count": 1,
+          "tweaks": [],
+          "fingerprint_bits": 32,
+          "fingerprint_hex": "",
+          "fingerprints": [],
+          "spent_ids": [
+            502
+          ],
+          "spent_hex": "13ee",
+          "output_offsets": [],
+          "full_output_keys_hex": ""
+        }
+      ]
+    },
+    {
+      "name": "same-block-baseline-fingerprints",
+      "scenario": "same-block",
+      "full_output_keys": false,
+      "reuse": false,
+      "cut": false,
+      "snapshot": 2208,
+      "cut_start": 2208,
+      "blocks": [
+        {
+          "height": 2208,
+          "block_hash": "1d42e911c2a5c902fd1376fe113d74869c651d98193ef432f58a128d25589dea",
+          "previous_block_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "first_tid": 700,
+          "p2tr_output_count": 5,
+          "tweaks": [
+            {
+              "output_count": 3,
+              "tweak": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb"
+            }
+          ],
+          "fingerprint_bits": 32,
+          "fingerprint_hex": "af075e00ffe7e6dfaa9daec0",
+          "fingerprints": [
+            "af075e00",
+            "ffe7e6df",
+            "aa9daec0"
+          ],
+          "spent_ids": [
+            702
+          ],
+          "spent_hex": "14bf",
+          "output_offsets": [
+            1,
+            2,
+            4
+          ],
+          "full_output_keys_hex": ""
+        }
+      ]
+    },
+    {
+      "name": "same-block-reuse-fingerprints",
+      "scenario": "same-block",
+      "full_output_keys": false,
+      "reuse": true,
+      "cut": false,
+      "snapshot": 2208,
+      "cut_start": 2208,
+      "blocks": [
+        {
+          "height": 2208,
+          "block_hash": "1d42e911c2a5c902fd1376fe113d74869c651d98193ef432f58a128d25589dea",
+          "previous_block_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "first_tid": 700,
+          "p2tr_output_count": 5,
+          "tweaks": [
+            {
+              "output_count": 3,
+              "tweak": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb"
+            }
+          ],
+          "fingerprint_bits": 32,
+          "fingerprint_hex": "af075e00ffe7e6dfaa9daec0",
+          "fingerprints": [
+            "af075e00",
+            "ffe7e6df",
+            "aa9daec0"
+          ],
+          "spent_ids": [
+            702
+          ],
+          "spent_hex": "14bf",
+          "output_offsets": [
+            1,
+            2,
+            4
+          ],
+          "full_output_keys_hex": ""
+        }
+      ]
+    },
+    {
+      "name": "same-block-cut-fingerprints",
+      "scenario": "same-block",
+      "full_output_keys": false,
+      "reuse": false,
+      "cut": true,
+      "snapshot": 2208,
+      "cut_start": 2208,
+      "blocks": [
+        {
+          "height": 2208,
+          "block_hash": "1d42e911c2a5c902fd1376fe113d74869c651d98193ef432f58a128d25589dea",
+          "previous_block_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "first_tid": 700,
+          "p2tr_output_count": 5,
+          "tweaks": [
+            {
+              "output_count": 3,
+              "tweak": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb"
+            }
+          ],
+          "fingerprint_bits": 32,
+          "fingerprint_hex": "af075e00ffe7e6dfaa9daec0",
+          "fingerprints": [
+            "af075e00",
+            "ffe7e6df",
+            "aa9daec0"
+          ],
+          "spent_ids": [
+            702
+          ],
+          "spent_hex": "14bf",
+          "output_offsets": [
+            1,
+            2,
+            4
+          ],
+          "full_output_keys_hex": ""
+        }
+      ]
+    },
+    {
+      "name": "same-block-combined-fingerprints",
+      "scenario": "same-block",
+      "full_output_keys": false,
+      "reuse": true,
+      "cut": true,
+      "snapshot": 2208,
+      "cut_start": 2208,
+      "blocks": [
+        {
+          "height": 2208,
+          "block_hash": "1d42e911c2a5c902fd1376fe113d74869c651d98193ef432f58a128d25589dea",
+          "previous_block_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "first_tid": 700,
+          "p2tr_output_count": 5,
+          "tweaks": [
+            {
+              "output_count": 3,
+              "tweak": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb"
+            }
+          ],
+          "fingerprint_bits": 32,
+          "fingerprint_hex": "af075e00ffe7e6dfaa9daec0",
+          "fingerprints": [
+            "af075e00",
+            "ffe7e6df",
+            "aa9daec0"
+          ],
+          "spent_ids": [
+            702
+          ],
+          "spent_hex": "14bf",
+          "output_offsets": [
+            1,
+            2,
+            4
+          ],
+          "full_output_keys_hex": ""
+        }
+      ]
+    },
+    {
+      "name": "same-block-baseline-full-keys",
+      "scenario": "same-block",
+      "full_output_keys": true,
+      "reuse": false,
+      "cut": false,
+      "snapshot": 2208,
+      "cut_start": 2208,
+      "blocks": [
+        {
+          "height": 2208,
+          "block_hash": "1d42e911c2a5c902fd1376fe113d74869c651d98193ef432f58a128d25589dea",
+          "previous_block_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "first_tid": 700,
+          "p2tr_output_count": 5,
+          "tweaks": [
+            {
+              "output_count": 3,
+              "tweak": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb"
+            }
+          ],
+          "fingerprint_bits": 32,
+          "fingerprint_hex": "af075e00ffe7e6dfaa9daec0",
+          "fingerprints": [
+            "af075e00",
+            "ffe7e6df",
+            "aa9daec0"
+          ],
+          "spent_ids": [
+            702
+          ],
+          "spent_hex": "14bf",
+          "output_offsets": [
+            1,
+            2,
+            4
+          ],
+          "full_output_keys_hex": "312485c20f19c46016f1410595142efe0c30b6585c159ec81092f5c29b9858f675145061931c30a85bca7764571bc90e5c8cd36db29ab6bfd92ce4bc171e97ee041e9bc30082fdf9b3d6653bf84c2021db02977daf4c50b5513b039c6c239a61"
+        }
+      ]
+    },
+    {
+      "name": "same-block-reuse-full-keys",
+      "scenario": "same-block",
+      "full_output_keys": true,
+      "reuse": true,
+      "cut": false,
+      "snapshot": 2208,
+      "cut_start": 2208,
+      "blocks": [
+        {
+          "height": 2208,
+          "block_hash": "1d42e911c2a5c902fd1376fe113d74869c651d98193ef432f58a128d25589dea",
+          "previous_block_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "first_tid": 700,
+          "p2tr_output_count": 5,
+          "tweaks": [
+            {
+              "output_count": 3,
+              "tweak": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb"
+            }
+          ],
+          "fingerprint_bits": 32,
+          "fingerprint_hex": "af075e00ffe7e6dfaa9daec0",
+          "fingerprints": [
+            "af075e00",
+            "ffe7e6df",
+            "aa9daec0"
+          ],
+          "spent_ids": [
+            702
+          ],
+          "spent_hex": "14bf",
+          "output_offsets": [
+            1,
+            2,
+            4
+          ],
+          "full_output_keys_hex": "312485c20f19c46016f1410595142efe0c30b6585c159ec81092f5c29b9858f675145061931c30a85bca7764571bc90e5c8cd36db29ab6bfd92ce4bc171e97ee041e9bc30082fdf9b3d6653bf84c2021db02977daf4c50b5513b039c6c239a61"
+        }
+      ]
+    },
+    {
+      "name": "same-block-cut-full-keys",
+      "scenario": "same-block",
+      "full_output_keys": true,
+      "reuse": false,
+      "cut": true,
+      "snapshot": 2208,
+      "cut_start": 2208,
+      "blocks": [
+        {
+          "height": 2208,
+          "block_hash": "1d42e911c2a5c902fd1376fe113d74869c651d98193ef432f58a128d25589dea",
+          "previous_block_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "first_tid": 700,
+          "p2tr_output_count": 5,
+          "tweaks": [
+            {
+              "output_count": 3,
+              "tweak": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb"
+            }
+          ],
+          "fingerprint_bits": 32,
+          "fingerprint_hex": "af075e00ffe7e6dfaa9daec0",
+          "fingerprints": [
+            "af075e00",
+            "ffe7e6df",
+            "aa9daec0"
+          ],
+          "spent_ids": [
+            702
+          ],
+          "spent_hex": "14bf",
+          "output_offsets": [
+            1,
+            2,
+            4
+          ],
+          "full_output_keys_hex": "312485c20f19c46016f1410595142efe0c30b6585c159ec81092f5c29b9858f675145061931c30a85bca7764571bc90e5c8cd36db29ab6bfd92ce4bc171e97ee041e9bc30082fdf9b3d6653bf84c2021db02977daf4c50b5513b039c6c239a61"
+        }
+      ]
+    },
+    {
+      "name": "same-block-combined-full-keys",
+      "scenario": "same-block",
+      "full_output_keys": true,
+      "reuse": true,
+      "cut": true,
+      "snapshot": 2208,
+      "cut_start": 2208,
+      "blocks": [
+        {
+          "height": 2208,
+          "block_hash": "1d42e911c2a5c902fd1376fe113d74869c651d98193ef432f58a128d25589dea",
+          "previous_block_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "first_tid": 700,
+          "p2tr_output_count": 5,
+          "tweaks": [
+            {
+              "output_count": 3,
+              "tweak": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb"
+            }
+          ],
+          "fingerprint_bits": 32,
+          "fingerprint_hex": "af075e00ffe7e6dfaa9daec0",
+          "fingerprints": [
+            "af075e00",
+            "ffe7e6df",
+            "aa9daec0"
+          ],
+          "spent_ids": [
+            702
+          ],
+          "spent_hex": "14bf",
+          "output_offsets": [
+            1,
+            2,
+            4
+          ],
+          "full_output_keys_hex": "312485c20f19c46016f1410595142efe0c30b6585c159ec81092f5c29b9858f675145061931c30a85bca7764571bc90e5c8cd36db29ab6bfd92ce4bc171e97ee041e9bc30082fdf9b3d6653bf84c2021db02977daf4c50b5513b039c6c239a61"
+        }
+      ]
+    },
+    {
+      "name": "owned-collision-baseline-fingerprints",
+      "scenario": "owned-collision",
+      "full_output_keys": false,
+      "reuse": false,
+      "cut": false,
+      "snapshot": 3309,
+      "cut_start": 3308,
+      "blocks": [
+        {
+          "height": 3308,
+          "block_hash": "c233b9a76eb63d1452b49c8b3c69aaecfde82889664774314c6932d69acc7979",
+          "previous_block_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "first_tid": 900,
+          "p2tr_output_count": 5,
+          "tweaks": [
+            {
+              "output_count": 3,
+              "tweak": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb"
+            }
+          ],
+          "fingerprint_bits": 32,
+          "fingerprint_hex": "48983018ff2e45f8ff2c0b18",
+          "fingerprints": [
+            "48983018",
+            "ff2e45f8",
+            "ff2c0b18"
+          ],
+          "spent_ids": [],
+          "spent_hex": "",
+          "output_offsets": [
+            1,
+            2,
+            4
+          ],
+          "full_output_keys_hex": ""
+        },
+        {
+          "height": 3309,
+          "block_hash": "d67ba2caad6bda859a9c8941320b4bf10fee68afdd96564b3b2928da05d3ae03",
+          "previous_block_hash": "c233b9a76eb63d1452b49c8b3c69aaecfde82889664774314c6932d69acc7979",
+          "first_tid": 905,
+          "p2tr_output_count": 1,
+          "tweaks": [],
+          "fingerprint_bits": 32,
+          "fingerprint_hex": "",
+          "fingerprints": [],
+          "spent_ids": [
+            902
+          ],
+          "spent_hex": "1587",
+          "output_offsets": [],
+          "full_output_keys_hex": ""
+        }
+      ]
+    },
+    {
+      "name": "owned-collision-reuse-fingerprints",
+      "scenario": "owned-collision",
+      "full_output_keys": false,
+      "reuse": true,
+      "cut": false,
+      "snapshot": 3309,
+      "cut_start": 3308,
+      "blocks": [
+        {
+          "height": 3308,
+          "block_hash": "c233b9a76eb63d1452b49c8b3c69aaecfde82889664774314c6932d69acc7979",
+          "previous_block_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "first_tid": 900,
+          "p2tr_output_count": 5,
+          "tweaks": [
+            {
+              "output_count": 3,
+              "tweak": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb"
+            }
+          ],
+          "fingerprint_bits": 32,
+          "fingerprint_hex": "48983018ff2e45f8ff2c0b18",
+          "fingerprints": [
+            "48983018",
+            "ff2e45f8",
+            "ff2c0b18"
+          ],
+          "spent_ids": [],
+          "spent_hex": "",
+          "output_offsets": [
+            1,
+            2,
+            4
+          ],
+          "full_output_keys_hex": ""
+        },
+        {
+          "height": 3309,
+          "block_hash": "d67ba2caad6bda859a9c8941320b4bf10fee68afdd96564b3b2928da05d3ae03",
+          "previous_block_hash": "c233b9a76eb63d1452b49c8b3c69aaecfde82889664774314c6932d69acc7979",
+          "first_tid": 905,
+          "p2tr_output_count": 1,
+          "tweaks": [],
+          "fingerprint_bits": 32,
+          "fingerprint_hex": "",
+          "fingerprints": [],
+          "spent_ids": [
+            902
+          ],
+          "spent_hex": "1587",
+          "output_offsets": [],
+          "full_output_keys_hex": ""
+        }
+      ]
+    },
+    {
+      "name": "owned-collision-cut-fingerprints",
+      "scenario": "owned-collision",
+      "full_output_keys": false,
+      "reuse": false,
+      "cut": true,
+      "snapshot": 3309,
+      "cut_start": 3308,
+      "blocks": [
+        {
+          "height": 3308,
+          "block_hash": "c233b9a76eb63d1452b49c8b3c69aaecfde82889664774314c6932d69acc7979",
+          "previous_block_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "first_tid": 900,
+          "p2tr_output_count": 5,
+          "tweaks": [
+            {
+              "output_count": 3,
+              "tweak": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb"
+            }
+          ],
+          "fingerprint_bits": 32,
+          "fingerprint_hex": "48983018ff2e45f8ff2c0b18",
+          "fingerprints": [
+            "48983018",
+            "ff2e45f8",
+            "ff2c0b18"
+          ],
+          "spent_ids": [],
+          "spent_hex": "",
+          "output_offsets": [
+            1,
+            2,
+            4
+          ],
+          "full_output_keys_hex": ""
+        },
+        {
+          "height": 3309,
+          "block_hash": "d67ba2caad6bda859a9c8941320b4bf10fee68afdd96564b3b2928da05d3ae03",
+          "previous_block_hash": "c233b9a76eb63d1452b49c8b3c69aaecfde82889664774314c6932d69acc7979",
+          "first_tid": 905,
+          "p2tr_output_count": 1,
+          "tweaks": [],
+          "fingerprint_bits": 32,
+          "fingerprint_hex": "",
+          "fingerprints": [],
+          "spent_ids": [
+            902
+          ],
+          "spent_hex": "1587",
+          "output_offsets": [],
+          "full_output_keys_hex": ""
+        }
+      ]
+    },
+    {
+      "name": "owned-collision-combined-fingerprints",
+      "scenario": "owned-collision",
+      "full_output_keys": false,
+      "reuse": true,
+      "cut": true,
+      "snapshot": 3309,
+      "cut_start": 3308,
+      "blocks": [
+        {
+          "height": 3308,
+          "block_hash": "c233b9a76eb63d1452b49c8b3c69aaecfde82889664774314c6932d69acc7979",
+          "previous_block_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "first_tid": 900,
+          "p2tr_output_count": 5,
+          "tweaks": [
+            {
+              "output_count": 3,
+              "tweak": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb"
+            }
+          ],
+          "fingerprint_bits": 32,
+          "fingerprint_hex": "48983018ff2e45f8ff2c0b18",
+          "fingerprints": [
+            "48983018",
+            "ff2e45f8",
+            "ff2c0b18"
+          ],
+          "spent_ids": [],
+          "spent_hex": "",
+          "output_offsets": [
+            1,
+            2,
+            4
+          ],
+          "full_output_keys_hex": ""
+        },
+        {
+          "height": 3309,
+          "block_hash": "d67ba2caad6bda859a9c8941320b4bf10fee68afdd96564b3b2928da05d3ae03",
+          "previous_block_hash": "c233b9a76eb63d1452b49c8b3c69aaecfde82889664774314c6932d69acc7979",
+          "first_tid": 905,
+          "p2tr_output_count": 1,
+          "tweaks": [],
+          "fingerprint_bits": 32,
+          "fingerprint_hex": "",
+          "fingerprints": [],
+          "spent_ids": [
+            902
+          ],
+          "spent_hex": "1587",
+          "output_offsets": [],
+          "full_output_keys_hex": ""
+        }
+      ]
+    },
+    {
+      "name": "owned-collision-baseline-full-keys",
+      "scenario": "owned-collision",
+      "full_output_keys": true,
+      "reuse": false,
+      "cut": false,
+      "snapshot": 3309,
+      "cut_start": 3308,
+      "blocks": [
+        {
+          "height": 3308,
+          "block_hash": "c233b9a76eb63d1452b49c8b3c69aaecfde82889664774314c6932d69acc7979",
+          "previous_block_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "first_tid": 900,
+          "p2tr_output_count": 5,
+          "tweaks": [
+            {
+              "output_count": 3,
+              "tweak": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb"
+            }
+          ],
+          "fingerprint_bits": 32,
+          "fingerprint_hex": "48983018ff2e45f8ff2c0b18",
+          "fingerprints": [
+            "48983018",
+            "ff2e45f8",
+            "ff2c0b18"
+          ],
+          "spent_ids": [],
+          "spent_hex": "",
+          "output_offsets": [
+            1,
+            2,
+            4
+          ],
+          "full_output_keys_hex": "312485c20f19c46016f1410595142efe0c30b6585c159ec81092f5c29b9858f675145061931c30a85bca7764571bc90e5c8cd36db29ab6bfd92ce4bc171e97ee041e9bc30082fdf9b3d6653bf84c2021db02977daf4c50b5513b039c6c239a61"
+        },
+        {
+          "height": 3309,
+          "block_hash": "d67ba2caad6bda859a9c8941320b4bf10fee68afdd96564b3b2928da05d3ae03",
+          "previous_block_hash": "c233b9a76eb63d1452b49c8b3c69aaecfde82889664774314c6932d69acc7979",
+          "first_tid": 905,
+          "p2tr_output_count": 1,
+          "tweaks": [],
+          "fingerprint_bits": 32,
+          "fingerprint_hex": "",
+          "fingerprints": [],
+          "spent_ids": [
+            902
+          ],
+          "spent_hex": "1587",
+          "output_offsets": [],
+          "full_output_keys_hex": ""
+        }
+      ]
+    },
+    {
+      "name": "owned-collision-reuse-full-keys",
+      "scenario": "owned-collision",
+      "full_output_keys": true,
+      "reuse": true,
+      "cut": false,
+      "snapshot": 3309,
+      "cut_start": 3308,
+      "blocks": [
+        {
+          "height": 3308,
+          "block_hash": "c233b9a76eb63d1452b49c8b3c69aaecfde82889664774314c6932d69acc7979",
+          "previous_block_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "first_tid": 900,
+          "p2tr_output_count": 5,
+          "tweaks": [
+            {
+              "output_count": 3,
+              "tweak": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb"
+            }
+          ],
+          "fingerprint_bits": 32,
+          "fingerprint_hex": "48983018ff2e45f8ff2c0b18",
+          "fingerprints": [
+            "48983018",
+            "ff2e45f8",
+            "ff2c0b18"
+          ],
+          "spent_ids": [],
+          "spent_hex": "",
+          "output_offsets": [
+            1,
+            2,
+            4
+          ],
+          "full_output_keys_hex": "312485c20f19c46016f1410595142efe0c30b6585c159ec81092f5c29b9858f675145061931c30a85bca7764571bc90e5c8cd36db29ab6bfd92ce4bc171e97ee041e9bc30082fdf9b3d6653bf84c2021db02977daf4c50b5513b039c6c239a61"
+        },
+        {
+          "height": 3309,
+          "block_hash": "d67ba2caad6bda859a9c8941320b4bf10fee68afdd96564b3b2928da05d3ae03",
+          "previous_block_hash": "c233b9a76eb63d1452b49c8b3c69aaecfde82889664774314c6932d69acc7979",
+          "first_tid": 905,
+          "p2tr_output_count": 1,
+          "tweaks": [],
+          "fingerprint_bits": 32,
+          "fingerprint_hex": "",
+          "fingerprints": [],
+          "spent_ids": [
+            902
+          ],
+          "spent_hex": "1587",
+          "output_offsets": [],
+          "full_output_keys_hex": ""
+        }
+      ]
+    },
+    {
+      "name": "owned-collision-cut-full-keys",
+      "scenario": "owned-collision",
+      "full_output_keys": true,
+      "reuse": false,
+      "cut": true,
+      "snapshot": 3309,
+      "cut_start": 3308,
+      "blocks": [
+        {
+          "height": 3308,
+          "block_hash": "c233b9a76eb63d1452b49c8b3c69aaecfde82889664774314c6932d69acc7979",
+          "previous_block_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "first_tid": 900,
+          "p2tr_output_count": 5,
+          "tweaks": [
+            {
+              "output_count": 3,
+              "tweak": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb"
+            }
+          ],
+          "fingerprint_bits": 32,
+          "fingerprint_hex": "48983018ff2e45f8ff2c0b18",
+          "fingerprints": [
+            "48983018",
+            "ff2e45f8",
+            "ff2c0b18"
+          ],
+          "spent_ids": [],
+          "spent_hex": "",
+          "output_offsets": [
+            1,
+            2,
+            4
+          ],
+          "full_output_keys_hex": "312485c20f19c46016f1410595142efe0c30b6585c159ec81092f5c29b9858f675145061931c30a85bca7764571bc90e5c8cd36db29ab6bfd92ce4bc171e97ee041e9bc30082fdf9b3d6653bf84c2021db02977daf4c50b5513b039c6c239a61"
+        },
+        {
+          "height": 3309,
+          "block_hash": "d67ba2caad6bda859a9c8941320b4bf10fee68afdd96564b3b2928da05d3ae03",
+          "previous_block_hash": "c233b9a76eb63d1452b49c8b3c69aaecfde82889664774314c6932d69acc7979",
+          "first_tid": 905,
+          "p2tr_output_count": 1,
+          "tweaks": [],
+          "fingerprint_bits": 32,
+          "fingerprint_hex": "",
+          "fingerprints": [],
+          "spent_ids": [
+            902
+          ],
+          "spent_hex": "1587",
+          "output_offsets": [],
+          "full_output_keys_hex": ""
+        }
+      ]
+    },
+    {
+      "name": "owned-collision-combined-full-keys",
+      "scenario": "owned-collision",
+      "full_output_keys": true,
+      "reuse": true,
+      "cut": true,
+      "snapshot": 3309,
+      "cut_start": 3308,
+      "blocks": [
+        {
+          "height": 3308,
+          "block_hash": "c233b9a76eb63d1452b49c8b3c69aaecfde82889664774314c6932d69acc7979",
+          "previous_block_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "first_tid": 900,
+          "p2tr_output_count": 5,
+          "tweaks": [
+            {
+              "output_count": 3,
+              "tweak": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb"
+            }
+          ],
+          "fingerprint_bits": 32,
+          "fingerprint_hex": "48983018ff2e45f8ff2c0b18",
+          "fingerprints": [
+            "48983018",
+            "ff2e45f8",
+            "ff2c0b18"
+          ],
+          "spent_ids": [],
+          "spent_hex": "",
+          "output_offsets": [
+            1,
+            2,
+            4
+          ],
+          "full_output_keys_hex": "312485c20f19c46016f1410595142efe0c30b6585c159ec81092f5c29b9858f675145061931c30a85bca7764571bc90e5c8cd36db29ab6bfd92ce4bc171e97ee041e9bc30082fdf9b3d6653bf84c2021db02977daf4c50b5513b039c6c239a61"
+        },
+        {
+          "height": 3309,
+          "block_hash": "d67ba2caad6bda859a9c8941320b4bf10fee68afdd96564b3b2928da05d3ae03",
+          "previous_block_hash": "c233b9a76eb63d1452b49c8b3c69aaecfde82889664774314c6932d69acc7979",
+          "first_tid": 905,
+          "p2tr_output_count": 1,
+          "tweaks": [],
+          "fingerprint_bits": 32,
+          "fingerprint_hex": "",
+          "fingerprints": [],
+          "spent_ids": [
+            902
+          ],
+          "spent_hex": "1587",
+          "output_offsets": [],
+          "full_output_keys_hex": ""
+        }
+      ]
+    }
+  ],
+  "counterexamples": [
+    {
+      "name": "drop-k0",
+      "file": "unsafe-drop-k0-fingerprints.capnp",
+      "removed_vouts": [
+        1
+      ],
+      "decoder_rejects": false,
+      "expected_owned_outputs": 0,
+      "packed_bytes": 129,
+      "block": {
+        "height": 1108,
+        "block_hash": "a883c927641ac11d140dfac62893b8055b32b40bceec830e9229f50c3fb5663e",
+        "previous_block_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "first_tid": 500,
+        "p2tr_output_count": 5,
+        "tweaks": [
+          {
+            "output_count": 3,
+            "tweak": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb"
+          }
+        ],
+        "fingerprint_bits": 32,
+        "fingerprint_hex": "5a12e6e17f7897ede9d11ae6",
+        "fingerprints": [
+          "5a12e6e1",
+          "7f7897ed",
+          "e9d11ae6"
+        ],
+        "spent_ids": [],
+        "spent_hex": "",
+        "output_offsets": [
+          1,
+          3,
+          4
+        ]
+      }
+    },
+    {
+      "name": "drop-vout-prefix",
+      "file": "unsafe-drop-vout-prefix-fingerprints.capnp",
+      "removed_vouts": [
+        0
+      ],
+      "decoder_rejects": false,
+      "expected_owned_outputs": 0,
+      "packed_bytes": 129,
+      "block": {
+        "height": 1108,
+        "block_hash": "a883c927641ac11d140dfac62893b8055b32b40bceec830e9229f50c3fb5663e",
+        "previous_block_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "first_tid": 500,
+        "p2tr_output_count": 5,
+        "tweaks": [
+          {
+            "output_count": 3,
+            "tweak": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb"
+          }
+        ],
+        "fingerprint_bits": 32,
+        "fingerprint_hex": "e1cc2fe27f7897ede9d11ae6",
+        "fingerprints": [
+          "e1cc2fe2",
+          "7f7897ed",
+          "e9d11ae6"
+        ],
+        "spent_ids": [],
+        "spent_hex": "",
+        "output_offsets": [
+          2,
+          3,
+          4
+        ]
+      }
+    },
+    {
+      "name": "drop-vout-suffix",
+      "file": "unsafe-drop-vout-suffix-fingerprints.capnp",
+      "removed_vouts": [
+        3
+      ],
+      "decoder_rejects": false,
+      "expected_owned_outputs": 0,
+      "packed_bytes": 129,
+      "block": {
+        "height": 1108,
+        "block_hash": "a883c927641ac11d140dfac62893b8055b32b40bceec830e9229f50c3fb5663e",
+        "previous_block_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "first_tid": 500,
+        "p2tr_output_count": 5,
+        "tweaks": [
+          {
+            "output_count": 3,
+            "tweak": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb"
+          }
+        ],
+        "fingerprint_bits": 32,
+        "fingerprint_hex": "5a12e6e1e1cc2fe27f7897ed",
+        "fingerprints": [
+          "5a12e6e1",
+          "e1cc2fe2",
+          "7f7897ed"
+        ],
+        "spent_ids": [],
+        "spent_hex": "",
+        "output_offsets": [
+          1,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "name": "keep-count-missing-hash",
+      "file": "unsafe-keep-count-missing-hash-fingerprints.capnp",
+      "removed_vouts": [
+        1
+      ],
+      "decoder_rejects": true,
+      "expected_owned_outputs": 0,
+      "packed_bytes": 132,
+      "block": {
+        "height": 1108,
+        "block_hash": "a883c927641ac11d140dfac62893b8055b32b40bceec830e9229f50c3fb5663e",
+        "previous_block_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "first_tid": 500,
+        "p2tr_output_count": 5,
+        "tweaks": [
+          {
+            "output_count": 4,
+            "tweak": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb"
+          }
+        ],
+        "fingerprint_bits": 32,
+        "fingerprint_hex": "5a12e6e17f7897ede9d11ae6",
+        "fingerprints": [
+          "5a12e6e1",
+          "7f7897ed",
+          "e9d11ae6"
+        ],
+        "spent_ids": [],
+        "spent_hex": "",
+        "output_offsets": [
+          1,
+          3,
+          4
+        ]
+      }
+    }
+  ],
+  "measurements": [
+    {
+      "name": "later-spend-baseline-fingerprints",
+      "creation_bytes": 129,
+      "total_light_bytes": 239,
+      "range_bytes": 255
+    },
+    {
+      "name": "later-spend-reuse-fingerprints",
+      "creation_bytes": 129,
+      "total_light_bytes": 239,
+      "range_bytes": 255
+    },
+    {
+      "name": "later-spend-cut-fingerprints",
+      "creation_bytes": 129,
+      "total_light_bytes": 239,
+      "range_bytes": 255
+    },
+    {
+      "name": "later-spend-combined-fingerprints",
+      "creation_bytes": 129,
+      "total_light_bytes": 239,
+      "range_bytes": 255
+    },
+    {
+      "name": "later-spend-baseline-full-keys",
+      "creation_bytes": 213,
+      "total_light_bytes": 323,
+      "range_bytes": 339
+    },
+    {
+      "name": "later-spend-reuse-full-keys",
+      "creation_bytes": 213,
+      "total_light_bytes": 323,
+      "range_bytes": 339
+    },
+    {
+      "name": "later-spend-cut-full-keys",
+      "creation_bytes": 213,
+      "total_light_bytes": 323,
+      "range_bytes": 339
+    },
+    {
+      "name": "later-spend-combined-full-keys",
+      "creation_bytes": 213,
+      "total_light_bytes": 323,
+      "range_bytes": 339
+    },
+    {
+      "name": "same-block-baseline-fingerprints",
+      "creation_bytes": 131,
+      "total_light_bytes": 131,
+      "range_bytes": 143
+    },
+    {
+      "name": "same-block-reuse-fingerprints",
+      "creation_bytes": 131,
+      "total_light_bytes": 131,
+      "range_bytes": 143
+    },
+    {
+      "name": "same-block-cut-fingerprints",
+      "creation_bytes": 131,
+      "total_light_bytes": 131,
+      "range_bytes": 143
+    },
+    {
+      "name": "same-block-combined-fingerprints",
+      "creation_bytes": 131,
+      "total_light_bytes": 131,
+      "range_bytes": 143
+    },
+    {
+      "name": "same-block-baseline-full-keys",
+      "creation_bytes": 217,
+      "total_light_bytes": 217,
+      "range_bytes": 229
+    },
+    {
+      "name": "same-block-reuse-full-keys",
+      "creation_bytes": 217,
+      "total_light_bytes": 217,
+      "range_bytes": 229
+    },
+    {
+      "name": "same-block-cut-full-keys",
+      "creation_bytes": 217,
+      "total_light_bytes": 217,
+      "range_bytes": 229
+    },
+    {
+      "name": "same-block-combined-full-keys",
+      "creation_bytes": 217,
+      "total_light_bytes": 217,
+      "range_bytes": 229
+    },
+    {
+      "name": "owned-collision-baseline-fingerprints",
+      "creation_bytes": 129,
+      "total_light_bytes": 239,
+      "range_bytes": 255
+    },
+    {
+      "name": "owned-collision-reuse-fingerprints",
+      "creation_bytes": 129,
+      "total_light_bytes": 239,
+      "range_bytes": 255
+    },
+    {
+      "name": "owned-collision-cut-fingerprints",
+      "creation_bytes": 129,
+      "total_light_bytes": 239,
+      "range_bytes": 255
+    },
+    {
+      "name": "owned-collision-combined-fingerprints",
+      "creation_bytes": 129,
+      "total_light_bytes": 239,
+      "range_bytes": 255
+    },
+    {
+      "name": "owned-collision-baseline-full-keys",
+      "creation_bytes": 213,
+      "total_light_bytes": 323,
+      "range_bytes": 339
+    },
+    {
+      "name": "owned-collision-reuse-full-keys",
+      "creation_bytes": 213,
+      "total_light_bytes": 323,
+      "range_bytes": 339
+    },
+    {
+      "name": "owned-collision-cut-full-keys",
+      "creation_bytes": 213,
+      "total_light_bytes": 323,
+      "range_bytes": 339
+    },
+    {
+      "name": "owned-collision-combined-full-keys",
+      "creation_bytes": 213,
+      "total_light_bytes": 323,
+      "range_bytes": 339
+    }
+  ],
+  "note": "Complete groups are the supported baseline. Unsafe payloads are negative test fixtures, never a supported protocol/profile. Synthetic bodies; no mainnet prediction."
+}

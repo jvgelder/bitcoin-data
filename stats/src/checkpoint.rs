@@ -8,8 +8,6 @@ use crate::scan::StatsScannerState;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
-pub const CHECKPOINT_FORMAT_VERSION: u32 = 1;
-
 #[derive(Clone, Debug)]
 pub struct CheckpointConfig {
     pub dir: PathBuf,
@@ -91,9 +89,6 @@ impl CheckpointWriter {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct StatsCheckpoint {
-    pub checkpoint_format_version: u32,
-    pub stats_state_version: u32,
-
     pub start_height: u64,
     pub next_height: u64,
     pub height: u64,

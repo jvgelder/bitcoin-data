@@ -1,6 +1,6 @@
 {
-  "name": "Silent Payments Wallet",
-  "short_name": "SP Wallet",
+  "name": "SP Light Wallet",
+  "short_name": "SP Light Wallet",
   "description": "Fully client-side Silent Payments light client.",
   "id": "./",
   "start_url": "./",

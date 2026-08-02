@@ -6,19 +6,16 @@
 //! Used by the `btc-data-stats` binary; can also be embedded in tests or
 //! other tools.
 
-use crate::checkpoint::{
-    self, CheckpointConfig, CheckpointWriter, StatsCheckpoint, CHECKPOINT_FORMAT_VERSION,
-};
-use crate::script::{classify_script, ScriptType};
+use crate::block::{BlockStats, PerBlock, SpendContext, Stats};
+use crate::checkpoint::{self, CheckpointConfig, CheckpointWriter, StatsCheckpoint};
+use crate::script::{classify_script_with_key, ScriptType};
 use crate::sinks::StatsSink;
-use crate::{
-    classify_p2tr_spend, BlockStats, PerBlock, RollingUtxoHash, SpendContext, SpendPath, Stats,
-};
+use crate::utxo_hash::RollingUtxoHash;
 use ahash::RandomState;
-use bitcoin::Script;
-use btc_data_core::block::RawBlockFrame;
-use btc_data_core::parse::{decode_raw_block, DecodedBlockFrame};
-use btc_data_core::source::BlockSource;
+use btc_data_processing::taproot::{classify_p2tr_spend, SpendPath};
+use btc_data_sources::block::RawBlockFrame;
+use btc_data_sources::parse::{decode_raw_block, DecodedBlockFrame};
+use btc_data_sources::source::BlockSource;
 use futures::{stream, StreamExt};
 use hashbrown::{HashMap, HashSet};
 use serde::{Deserialize, Serialize};
@@ -96,7 +93,7 @@ impl PrepareMetrics {
 #[derive(Debug)]
 struct PreparedInput {
     previous_output: bitcoin::OutPoint,
-    p2tr_spend_class: crate::transaction::SpendClass,
+    p2tr_spend_class: btc_data_processing::taproot::SpendClass,
 }
 
 #[derive(Debug)]
@@ -154,12 +151,7 @@ fn prepare_decoded_block(frame: DecodedBlockFrame) -> anyhow::Result<PreparedBlo
 
         for out in tx.output {
             let classify_t = Instant::now();
-            let script_type = classify_script(&out.script_pubkey);
-            let xonly_key = if matches!(script_type, ScriptType::P2tr) {
-                extract_xonly_script(&out.script_pubkey)
-            } else {
-                None
-            };
+            let (script_type, xonly_key) = classify_script_with_key(&out.script_pubkey);
             prepare_metrics.output_classify += classify_t.elapsed();
 
             output_script_types.push(script_type);
@@ -577,156 +569,7 @@ pub async fn scan(
         for frame in batch {
             let h = frame.height;
             let frame_hash = frame.hash;
-            let block_hash_hex = checkpoint::block_hash_hex(&frame_hash);
-            let prepared_txs = frame.txs;
-            metrics.prepare_detail.txid_compute += frame.prepare_metrics.txid_compute;
-            metrics.prepare_detail.output_classify += frame.prepare_metrics.output_classify;
-            metrics.prepare_detail.p2tr_spend_classify += frame.prepare_metrics.p2tr_spend_classify;
-
-            let process_t = Instant::now();
-            let last_id_at_block_start = state.last_id;
-            let mut per_block = PerBlock::default();
-
-            for tx in prepared_txs {
-                let is_coinbase = tx.is_coinbase;
-                let txid = tx.txid;
-                let last_id_at_tx_start = state.last_id;
-
-                let mut any_sp_eligible_input = false;
-                let mut has_non_p2tr_input = false;
-                let mut p2tr_input_seen = false;
-
-                if !is_coinbase {
-                    for input in &tx.inputs {
-                        let input_remove_t = Instant::now();
-                        let prevout_entry = state.utxo.remove(&input.previous_output);
-                        metrics.process_detail.input_remove += input_remove_t.elapsed();
-
-                        match prevout_entry {
-                            Some(entry) => {
-                                let input_accounting_t = Instant::now();
-                                let prev_id = entry.id();
-                                let prev_script_type = entry.script_type();
-                                let ctx = if prev_id > last_id_at_tx_start {
-                                    SpendContext::SameTx
-                                } else if prev_id > last_id_at_block_start {
-                                    SpendContext::SameBlock
-                                } else {
-                                    SpendContext::Earlier
-                                };
-                                let is_p2tr_spend = matches!(prev_script_type, ScriptType::P2tr);
-                                state.stats.record_spend(ctx);
-                                per_block.record_spend_uid(prev_id, is_p2tr_spend);
-                                state.stats.record_input_script(prev_script_type);
-                                per_block.record_input_script(prev_script_type);
-                                metrics.process_detail.input_accounting +=
-                                    input_accounting_t.elapsed();
-
-                                if is_p2tr_spend {
-                                    p2tr_input_seen = true;
-                                    let p2tr_spend_t = Instant::now();
-                                    let class = input.p2tr_spend_class;
-                                    if !matches!(class.path, SpendPath::ScriptNums) {
-                                        any_sp_eligible_input = true;
-                                    }
-                                    state.stats.record_p2tr_spend(class, ctx);
-                                    per_block.record_p2tr_spend(class);
-                                    metrics.process_detail.p2tr_spend += p2tr_spend_t.elapsed();
-                                } else {
-                                    has_non_p2tr_input = true;
-                                }
-                                let utxo_hash_t = Instant::now();
-                                state.utxo_hash.remove_output(prev_id);
-                                metrics.process_detail.utxo_hash += utxo_hash_t.elapsed();
-                            }
-                            None => {
-                                let input_accounting_t = Instant::now();
-                                has_non_p2tr_input = true;
-                                state.missing += 1;
-                                metrics.process_detail.input_accounting +=
-                                    input_accounting_t.elapsed();
-                            }
-                        }
-                    }
-                }
-
-                let tx_is_nonsp = !is_coinbase
-                    && p2tr_input_seen
-                    && !any_sp_eligible_input
-                    && !has_non_p2tr_input;
-                if tx_is_nonsp {
-                    state.stats.nonsp_txs += 1;
-                    per_block.nonsp_txs += 1;
-                }
-
-                for (vout_idx, (&script_type, &xonly_key)) in tx
-                    .output_script_types
-                    .iter()
-                    .zip(tx.output_xonly_keys.iter())
-                    .enumerate()
-                {
-                    state.last_id += 1;
-                    let is_p2tr = matches!(script_type, ScriptType::P2tr);
-
-                    let reused = if let Some(k) = xonly_key {
-                        let seen_keys_t = Instant::now();
-                        let reused = !state.seen_keys.insert(k);
-                        metrics.process_detail.seen_keys += seen_keys_t.elapsed();
-                        reused
-                    } else {
-                        false
-                    };
-
-                    let output_accounting_t = Instant::now();
-                    state.stats.outputs += 1;
-                    state.stats.record_output_script(script_type);
-                    per_block.record_output_script(script_type);
-                    if is_p2tr {
-                        state.stats.p2tr_outputs += 1;
-                        if reused {
-                            state.stats.p2tr_reused += 1;
-                        }
-                    }
-                    per_block.record_output(is_p2tr, reused);
-
-                    if tx_is_nonsp {
-                        state.stats.nonsp_tx_outputs += 1;
-                        per_block.nonsp_tx_outputs += 1;
-                    }
-                    metrics.process_detail.output_accounting += output_accounting_t.elapsed();
-
-                    let op = bitcoin::OutPoint {
-                        txid,
-                        vout: vout_idx as u32,
-                    };
-                    let utxo_insert_t = Instant::now();
-                    state
-                        .utxo
-                        .insert(op, UtxoEntry::new(state.last_id, script_type));
-                    metrics.process_detail.utxo_insert += utxo_insert_t.elapsed();
-
-                    let utxo_hash_t = Instant::now();
-                    state.utxo_hash.add_output(state.last_id);
-                    metrics.process_detail.utxo_hash += utxo_hash_t.elapsed();
-                }
-            }
-
-            let utxo_hash_t = Instant::now();
-            let utxo_hash_hex = state.utxo_hash.finalize_block();
-            metrics.process_detail.utxo_hash += utxo_hash_t.elapsed();
-
-            let row_build_t = Instant::now();
-            let mut row = BlockStats::new(h);
-            row.block_hash = block_hash_hex;
-            row.last_global_id = state.last_id;
-            row.utxo_hash = utxo_hash_hex;
-            row.utxo_hash_window = cfg.utxo_hash_window;
-            per_block.measure_sorted_uid_encoding(state.last_id, &mut state.stats, &mut row);
-            per_block.drain_into(&mut row);
-            row.output_count = state.last_id - last_id_at_block_start;
-            row.refresh_classes();
-            metrics.process_detail.row_build += row_build_t.elapsed();
-            metrics.add_process(process_t.elapsed());
+            let row = scan_block(frame, &mut state, &mut metrics, &cfg);
 
             let sink_t = Instant::now();
             sink.emit_block(&row).await?;
@@ -743,7 +586,7 @@ pub async fn scan(
                 metrics.add_checkpoint(checkpoint_t.elapsed());
             }
 
-            if cfg.progress > 0 && (h - scan_start).is_multiple_of(cfg.progress) {
+            if cfg.progress > 0 && ((h - scan_start) % cfg.progress == 0) {
                 metrics.print_progress(t1.elapsed(), &state, h, scan_start);
             }
         }
@@ -751,10 +594,189 @@ pub async fn scan(
         next_height += this_count;
     }
 
+    finish_scan(
+        sink,
+        &cfg,
+        state,
+        &mut metrics,
+        &mut checkpoint_writer,
+        last_committed_height.zip(last_committed_hash),
+        t1,
+    )
+    .await
+}
+
+/// Apply one prepared block to the ordered UTXO state and construct its report row.
+fn scan_block(
+    frame: PreparedBlockFrame,
+    state: &mut StatsScannerState,
+    metrics: &mut ScanMetrics,
+    cfg: &ScanConfig,
+) -> BlockStats {
+    let h = frame.height;
+    let frame_hash = frame.hash;
+    let block_hash_hex = checkpoint::block_hash_hex(&frame_hash);
+    let prepared_txs = frame.txs;
+    metrics.prepare_detail.txid_compute += frame.prepare_metrics.txid_compute;
+    metrics.prepare_detail.output_classify += frame.prepare_metrics.output_classify;
+    metrics.prepare_detail.p2tr_spend_classify += frame.prepare_metrics.p2tr_spend_classify;
+
+    let process_t = Instant::now();
+    let last_id_at_block_start = state.last_id;
+    let mut per_block = PerBlock::default();
+
+    for tx in prepared_txs {
+        let is_coinbase = tx.is_coinbase;
+        let txid = tx.txid;
+        let last_id_at_tx_start = state.last_id;
+
+        let mut any_sp_eligible_input = false;
+        let mut has_non_p2tr_input = false;
+        let mut p2tr_input_seen = false;
+
+        if !is_coinbase {
+            for input in &tx.inputs {
+                let input_remove_t = Instant::now();
+                let prevout_entry = state.utxo.remove(&input.previous_output);
+                metrics.process_detail.input_remove += input_remove_t.elapsed();
+
+                match prevout_entry {
+                    Some(entry) => {
+                        let input_accounting_t = Instant::now();
+                        let prev_id = entry.id();
+                        let prev_script_type = entry.script_type();
+                        let ctx = if prev_id > last_id_at_tx_start {
+                            SpendContext::SameTx
+                        } else if prev_id > last_id_at_block_start {
+                            SpendContext::SameBlock
+                        } else {
+                            SpendContext::Earlier
+                        };
+                        let is_p2tr_spend = matches!(prev_script_type, ScriptType::P2tr);
+                        state.stats.record_spend(ctx);
+                        per_block.record_spend_uid(prev_id, is_p2tr_spend);
+                        state.stats.record_input_script(prev_script_type);
+                        per_block.record_input_script(prev_script_type);
+                        metrics.process_detail.input_accounting += input_accounting_t.elapsed();
+
+                        if is_p2tr_spend {
+                            p2tr_input_seen = true;
+                            let p2tr_spend_t = Instant::now();
+                            let class = input.p2tr_spend_class;
+                            if !matches!(class.path, SpendPath::ScriptNums) {
+                                any_sp_eligible_input = true;
+                            }
+                            state.stats.record_p2tr_spend(class, ctx);
+                            per_block.record_p2tr_spend(class);
+                            metrics.process_detail.p2tr_spend += p2tr_spend_t.elapsed();
+                        } else {
+                            has_non_p2tr_input = true;
+                        }
+                        let utxo_hash_t = Instant::now();
+                        state.utxo_hash.remove_output(prev_id);
+                        metrics.process_detail.utxo_hash += utxo_hash_t.elapsed();
+                    }
+                    None => {
+                        let input_accounting_t = Instant::now();
+                        has_non_p2tr_input = true;
+                        state.missing += 1;
+                        metrics.process_detail.input_accounting += input_accounting_t.elapsed();
+                    }
+                }
+            }
+        }
+
+        let tx_is_nonsp =
+            !is_coinbase && p2tr_input_seen && !any_sp_eligible_input && !has_non_p2tr_input;
+        if tx_is_nonsp {
+            state.stats.nonsp_txs += 1;
+            per_block.nonsp_txs += 1;
+        }
+
+        for (vout_idx, (&script_type, &xonly_key)) in tx
+            .output_script_types
+            .iter()
+            .zip(tx.output_xonly_keys.iter())
+            .enumerate()
+        {
+            state.last_id += 1;
+            let is_p2tr = matches!(script_type, ScriptType::P2tr);
+
+            let reused = if let Some(k) = xonly_key {
+                let seen_keys_t = Instant::now();
+                let reused = !state.seen_keys.insert(k);
+                metrics.process_detail.seen_keys += seen_keys_t.elapsed();
+                reused
+            } else {
+                false
+            };
+
+            let output_accounting_t = Instant::now();
+            state.stats.outputs += 1;
+            state.stats.record_output_script(script_type);
+            per_block.record_output_script(script_type);
+            if is_p2tr {
+                state.stats.p2tr_outputs += 1;
+                if reused {
+                    state.stats.p2tr_reused += 1;
+                }
+            }
+            per_block.record_output(is_p2tr, reused);
+
+            if tx_is_nonsp {
+                state.stats.nonsp_tx_outputs += 1;
+                per_block.nonsp_tx_outputs += 1;
+            }
+            metrics.process_detail.output_accounting += output_accounting_t.elapsed();
+
+            let op = bitcoin::OutPoint {
+                txid,
+                vout: vout_idx as u32,
+            };
+            let utxo_insert_t = Instant::now();
+            state
+                .utxo
+                .insert(op, UtxoEntry::new(state.last_id, script_type));
+            metrics.process_detail.utxo_insert += utxo_insert_t.elapsed();
+
+            let utxo_hash_t = Instant::now();
+            state.utxo_hash.add_output(state.last_id);
+            metrics.process_detail.utxo_hash += utxo_hash_t.elapsed();
+        }
+    }
+
+    let utxo_hash_t = Instant::now();
+    let utxo_hash_hex = state.utxo_hash.finalize_block();
+    metrics.process_detail.utxo_hash += utxo_hash_t.elapsed();
+
+    let row_build_t = Instant::now();
+    let mut row = BlockStats::new(h);
+    row.block_hash = block_hash_hex;
+    row.last_global_id = state.last_id;
+    row.utxo_hash = utxo_hash_hex;
+    row.utxo_hash_window = cfg.utxo_hash_window;
+    per_block.measure_sorted_uid_encoding(state.last_id, &mut state.stats, &mut row);
+    per_block.drain_into(&mut row);
+    row.output_count = state.last_id - last_id_at_block_start;
+    metrics.process_detail.row_build += row_build_t.elapsed();
+    metrics.add_process(process_t.elapsed());
+    row
+}
+
+/// Flush the last checkpoint and report after all ordered blocks are committed.
+async fn finish_scan(
+    sink: Arc<dyn StatsSink>,
+    cfg: &ScanConfig,
+    state: StatsScannerState,
+    metrics: &mut ScanMetrics,
+    checkpoint_writer: &mut CheckpointWriter,
+    last_committed: Option<(u64, [u8; 32])>,
+    t1: Instant,
+) -> anyhow::Result<Stats> {
     if checkpoint_writer.needs_final_flush() {
-        if let (Some(height), Some(hash)) = (last_committed_height, last_committed_hash) {
+        if let Some((height, hash)) = last_committed {
             let checkpoint_t = Instant::now();
-            let checkpoint = make_checkpoint(&cfg, &state, height, hash);
+            let checkpoint = make_checkpoint(cfg, &state, height, hash);
             checkpoint_writer.write_checkpoint(&checkpoint).await?;
             metrics.add_checkpoint(checkpoint_t.elapsed());
         }
@@ -784,8 +806,6 @@ fn make_checkpoint(
     block_hash: [u8; 32],
 ) -> StatsCheckpoint {
     StatsCheckpoint {
-        checkpoint_format_version: CHECKPOINT_FORMAT_VERSION,
-        stats_state_version: crate::STATS_STATE_VERSION,
         start_height: cfg.start,
         next_height: height + 1,
         height,
@@ -806,21 +826,12 @@ async fn restore_newest_valid_checkpoint(
             Ok(checkpoint) => checkpoint,
             Err(err) => {
                 eprintln!(
-                    "Skipping checkpoint {}: could not load with current checkpoint format: {err}",
+                    "Skipping checkpoint {}: could not load: {err}",
                     path.display()
                 );
                 continue;
             }
         };
-        if checkpoint.stats_state_version != crate::STATS_STATE_VERSION {
-            eprintln!(
-                "Skipping checkpoint {}: stats version {} != {}",
-                path.display(),
-                checkpoint.stats_state_version,
-                crate::STATS_STATE_VERSION,
-            );
-            continue;
-        }
         if checkpoint.utxo_hash_window != cfg.utxo_hash_window {
             eprintln!(
                 "Skipping checkpoint {}: scanner config differs",
@@ -839,15 +850,4 @@ async fn restore_newest_valid_checkpoint(
         );
     }
     Ok(None)
-}
-
-fn extract_xonly_script(script: &Script) -> Option<[u8; 32]> {
-    let bytes = script.as_bytes();
-    if bytes.len() == 34 && bytes[0] == 0x51 && bytes[1] == 0x20 {
-        let mut out = [0u8; 32];
-        out.copy_from_slice(&bytes[2..34]);
-        Some(out)
-    } else {
-        None
-    }
 }

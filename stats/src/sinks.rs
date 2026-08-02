@@ -8,7 +8,7 @@
 pub mod csv;
 pub mod fanout;
 
-use crate::{BlockStats, Stats};
+use crate::block::{BlockStats, Stats};
 use async_trait::async_trait;
 use std::sync::Arc;
 

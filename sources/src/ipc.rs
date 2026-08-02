@@ -9,11 +9,11 @@
 //! actor thread. This keeps the public `BlockSource` implementation `Send + Sync`
 //! while allowing the generated capnp clients to stay on a `LocalSet`.
 
-use async_trait::async_trait;
-use btc_data_core::{
+use crate::{
     block::RawBlockFrame,
     source::{BlockSource, TipWatcher},
 };
+use async_trait::async_trait;
 use bytes::Bytes;
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
@@ -449,6 +449,7 @@ async fn get_block_by_height(
     let data = block
         .get_data()
         .map_err(|err| anyhow::anyhow!("IPC height block returned no block data: {err}"))?;
+    anyhow::ensure!(data.len() <= 4_000_000, "oversized IPC raw block");
     let bytes = Bytes::copy_from_slice(data);
 
     Ok(RawBlockFrame {
@@ -489,7 +490,7 @@ async fn get_block_raw(
     if !result.get_result() {
         anyhow::bail!(
             "IPC Chain.findBlock did not find block {}",
-            display_hash(hash)
+            btc_data_core::hash::to_display_hex(hash)
         );
     }
     let block = result
@@ -498,6 +499,7 @@ async fn get_block_raw(
     let data = block
         .get_data()
         .map_err(|err| anyhow::anyhow!("IPC findBlock returned no block data: {err}"))?;
+    anyhow::ensure!(data.len() <= 4_000_000, "oversized IPC raw block");
     Ok(Bytes::copy_from_slice(data))
 }
 
@@ -542,10 +544,4 @@ fn data_to_hash(data: &[u8], field: &str) -> anyhow::Result<[u8; 32]> {
     let mut out = [0u8; 32];
     out.copy_from_slice(data);
     Ok(out)
-}
-
-#[cfg(feature = "ipc")]
-fn display_hash(mut hash: [u8; 32]) -> String {
-    hash.reverse();
-    hex::encode(hash)
 }

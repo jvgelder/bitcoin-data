@@ -109,3 +109,100 @@ jobs:
             echo "::error::missing expected error message"; exit 1
           fi
           echo "smoke ok"
+
+  reuse-state:
+    name: Current reuse state and policy
+    runs-on: ubuntu-latest
+    container: rust:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install focused native dependencies
+        run: apt-get update && apt-get install -y capnproto clang libclang-dev
+      - name: Checked codec and serving contracts
+        run: |
+          python3 tests/generate_salted_hash_fixture.py --check
+          cargo test --locked --manifest-path tests/codec-harness/Cargo.toml --lib
+          cargo run --locked --manifest-path tests/codec-harness/Cargo.toml --example measure_light_block_size -- --check
+          cargo test --locked --manifest-path tests/serving-harness/Cargo.toml --lib
+      - name: Real database restart and rollback
+        run: cargo test --locked --manifest-path tests/index-store-harness/Cargo.toml
+      - name: Populated RocksDB memory policy workload
+        env:
+          BTC_DATA_MEMORY_REPORT: /tmp/rocks-memory-policy.json
+        run: cargo test --locked --manifest-path tests/index-store-harness/Cargo.toml populated_memory_policy_workload -- --nocapture --test-threads=1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rocksdb-memory-policy
+          path: /tmp/rocks-memory-policy.json
+      - name: Reproducible bounded RAM archive workload
+        run: cargo run --locked --manifest-path tests/index-store-harness/Cargo.toml --bin tip-buffer-workload -- /tmp/tip-buffer-workload
+      - name: Bounded archive allocation and I/O observations
+        run: |
+          cargo run --locked --manifest-path tests/serving-harness/Cargo.toml --bin archive-io-workload -- shared > /tmp/archive-io-shared.json
+          cargo run --locked --manifest-path tests/serving-harness/Cargo.toml --bin archive-io-workload -- copy-control > /tmp/archive-io-copy-control.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: archive-io-observations
+          path: /tmp/archive-io-*.json
+      - name: Bounded status update observations
+        run: |
+          for mode in auto forced-copy initialized-copy-control
+          do
+            BTC_DATA_STATUS_MODE=$mode BTC_DATA_STATUS_REPORT=/tmp/status-$mode.json cargo test --locked --manifest-path tests/serving-harness/Cargo.toml --lib bounded_status_update_workload -- --ignored --nocapture --test-threads=1
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: status-update-observations
+          path: /tmp/status-*.json
+
+
+  pruning-client:
+    name: Current pruning client contracts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.14.0
+      - name: Restore locked client dependencies
+        run: pnpm --dir light-client install --frozen-lockfile --ignore-scripts
+      - name: Check independent synthetic sender fixture
+        run: node tests/generate_pruning_inputs.mjs --check
+      - name: Install Capnproto
+        run: sudo apt-get update && sudo apt-get install -y capnproto
+      - name: Check independent spentness fixtures and size comparison
+        run: |
+          python3 tests/generate_spentness_fixtures.py --check
+          python3 tests/generate_mempool_templates.py --check
+      - name: Client tests and type checks
+        run: |
+          pnpm --dir light-client test
+          pnpm --dir light-client typecheck
+          pnpm --dir light-client bench:typecheck
+          pnpm --dir light-client browser:typecheck
+          pnpm --dir light-client build
+          pnpm --dir light-client test:worker-bundle
+          pnpm --dir light-client measure:transfers
+      - name: Native browser wallet and decoder contracts
+        run: |
+          cd light-client
+          pnpm exec playwright install --with-deps chromium
+          WALLET_BROWSER_REPORT=/tmp/wallet-database-browser.json pnpm test:browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wallet-database-browser
+          path: /tmp/wallet-database-browser.json
+
+  mempool-templates:
+    name: Current mempool template and RPC contracts
+    runs-on: ubuntu-latest
+    container: rust:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Capnproto
+        run: apt-get update && apt-get install -y capnproto
+      - run: cargo test --locked --manifest-path tests/mempool-harness/Cargo.toml

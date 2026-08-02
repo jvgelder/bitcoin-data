@@ -1,4 +1,4 @@
-import type { FiatCurrency } from '../state/types';
+import type { FiatCurrency } from '../wallet/types';
 
 export function formatInteger(value: number | undefined): string {
   if (value == null || !Number.isFinite(value)) return '—';

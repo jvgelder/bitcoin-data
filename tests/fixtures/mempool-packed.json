@@ -1,0 +1,55 @@
+{
+  "rpcTipHash": "1f1e1d1c1b1a191817161514131211100f0e0d0c0b0a09080706050403020100",
+  "groups": [
+    {
+      "scanPoint": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "outputs": [
+        {
+          "fingerprint": "1235cb188feb7c6e8a7c4509d548cb2d",
+          "valueSat": 1000
+        }
+      ]
+    },
+    {
+      "scanPoint": "0379be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "outputs": [
+        {
+          "fingerprint": "bf868efad4bd611c369376cfc51f3d17",
+          "valueSat": 2
+        },
+        {
+          "fingerprint": "8eb6932070dc68f248359a282433a707",
+          "valueSat": 3
+        }
+      ]
+    },
+    {
+      "scanPoint": "02c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+      "outputs": [
+        {
+          "fingerprint": "d0fb6d65f5e075b65c4685c63300544e",
+          "valueSat": 4
+        },
+        {
+          "fingerprint": "80ae63e28c7caf399e783017a0a6296a",
+          "valueSat": 5
+        },
+        {
+          "fingerprint": "d0fb6d65f5e075b65c4685c63300544e",
+          "valueSat": 6
+        },
+        {
+          "fingerprint": "80ae63e28c7caf399e783017a0a6296a",
+          "valueSat": 2099999999999985
+        }
+      ]
+    }
+  ],
+  "pendingSpentIds": [
+    0,
+    3,
+    71,
+    4294967295
+  ],
+  "candidateScript": "512079be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798"
+}

@@ -1,0 +1,21 @@
+[package]
+name = "btc-data-archive"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "RocksDB-free bounded archive reads and durable filesystem publication"
+
+build = "build.rs"
+
+[dependencies]
+anyhow.workspace = true
+btc-data-core.workspace = true
+bitcoin.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing = { version = "0.1", default-features = false, features = ["std"] }
+capnp.workspace = true
+
+[build-dependencies]
+capnpc.workspace = true

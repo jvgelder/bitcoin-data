@@ -1,5 +1,12 @@
 # compose.yaml
 services:
+  wasm:
+    image: docker.io/emscripten/emsdk:4.0.10
+    working_dir: /src/light-client
+    volumes:
+      - ..:/src:z
+      - ../.git:/src/.git:ro,z
+    command: ['make', '-C', 'packages/bip352-wasm', 'install-wasm']
   dev:
     build:
       context: .
@@ -7,15 +14,27 @@ services:
       target: dev
     volumes:
       # Bind-mount source so edits reflect instantly.
-      # For SELinux hosts, use :Z. On non-SELinux hosts this is harmless in Podman.
-      - .:/app:Z
+      # For SELinux hosts, use :z for the shared WASM build mount. On non-SELinux hosts this is harmless in Podman.
+      - .:/app:z
+      - ../tests/fixtures:/tests/fixtures:ro,z
       # Keep node_modules inside the container so the host OS never interferes
-      # with pnpm symlinks or platform-specific optional packages.
+      # with pnpm symlinks or platform-specific optional packages. The workspace
+      # packages each have their own node_modules and build output.
       - light_client_node_modules:/app/node_modules
+      - light_client_common_node_modules:/app/packages/common/node_modules
+      - light_client_common_dist:/app/packages/common/dist
+      - light_client_headers_node_modules:/app/packages/bitcoin-headers/node_modules
+      - light_client_headers_dist:/app/packages/bitcoin-headers/dist
+      - light_client_sp_core_node_modules:/app/packages/sp-light-client-core/node_modules
+      - light_client_sp_core_dist:/app/packages/sp-light-client-core/dist
+      - light_client_sp_http_node_modules:/app/packages/sp-light-client/node_modules
+      - light_client_sp_http_dist:/app/packages/sp-light-client/dist
+      - light_client_wallet_node_modules:/app/packages/wallet/node_modules
+      - light_client_wallet_dist:/app/packages/wallet/dist
     ports:
       # Change LIGHT_CLIENT_HOST_PORT when 5173 is already used on the host.
       # The container can keep using 5173 unless you specifically need to change it.
-      - "${LIGHT_CLIENT_BIND_ADDRESS:-127.0.0.1}:${LIGHT_CLIENT_HOST_PORT:-5173}:${LIGHT_CLIENT_CONTAINER_PORT:-5173}"
+      - '${LIGHT_CLIENT_BIND_ADDRESS:-127.0.0.1}:${LIGHT_CLIENT_HOST_PORT:-5173}:${LIGHT_CLIENT_CONTAINER_PORT:-5173}'
     environment:
       # Tell Vite to accept connections from outside the container.
       - VITE_HOST=0.0.0.0
@@ -28,12 +47,31 @@ services:
       - WATCHPACK_POLLING=true
     stdin_open: true
     tty: true
+    # Sync dependencies with the lockfile (fast when unchanged), build
+    # the workspace packages, watch their source changes, then run Vite.
     command: >
       sh -lc "pnpm config set store-dir /app/node_modules/.pnpm-store &&
-      if [ ! -d node_modules/react ]; then
-        if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else pnpm install; fi;
+      if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile --ignore-scripts;
+      else pnpm install --ignore-scripts; fi &&
+      if [ -f packages/sp-light-client-core/package.json ]; then
+        pnpm run build:core &&
+        (pnpm --filter @bitcoindata/common exec tsc -p tsconfig.json --watch --preserveWatchOutput > /tmp/common-watch.log 2>&1 &) &&
+        (pnpm --filter bitcoin-headers exec tsc -p tsconfig.json --watch --preserveWatchOutput > /tmp/headers-watch.log 2>&1 &) &&
+        (pnpm --filter sp-light-client-core exec tsc -p tsconfig.json --watch --preserveWatchOutput > /tmp/core-watch.log 2>&1 &) &&
+        (pnpm --filter sp-light-client exec tsc -p tsconfig.json --watch --preserveWatchOutput > /tmp/http-watch.log 2>&1 &) &&
+        (pnpm --filter @silent-payments/wallet exec tsc -p tsconfig.json --watch --preserveWatchOutput > /tmp/wallet-watch.log 2>&1 &);
       fi &&
       pnpm exec vite --host \"$${VITE_HOST:-0.0.0.0}\" --port \"$${VITE_PORT:-5173}\" --strictPort"
 
 volumes:
   light_client_node_modules:
+  light_client_common_node_modules:
+  light_client_common_dist:
+  light_client_headers_node_modules:
+  light_client_headers_dist:
+  light_client_sp_core_node_modules:
+  light_client_sp_core_dist:
+  light_client_sp_http_node_modules:
+  light_client_sp_http_dist:
+  light_client_wallet_node_modules:
+  light_client_wallet_dist:

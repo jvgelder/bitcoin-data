@@ -4,7 +4,7 @@
 workspace consumers. It does not own scanner, indexer, sink, archive, or server
 logic.
 
-The public boundary is defined in `btc_data_core::source`:
+The public boundary is defined in `btc_data_sources::source`:
 
 ```text
 BlockSource  fetches block data and chain-tip information

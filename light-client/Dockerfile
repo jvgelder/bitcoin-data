@@ -1,7 +1,7 @@
 # ─────────────────────────────────────────────
 # bitcoindata light-client – Development Container
 # ─────────────────────────────────────────────
-FROM --platform=$BUILDPLATFORM node:24-alpine3.23 AS base
+FROM --platform=$BUILDPLATFORM node:24.23.0-bookworm AS base
 
 ENV PNPM_HOME=/pnpm \
     PATH=/pnpm:$PATH \
@@ -18,15 +18,17 @@ WORKDIR /app
 # ─────────────────────────────────────────────
 FROM base AS dev
 
-# Pre-install dependencies from manifests first so the image layer can be
-# cached separately from source changes. If a pnpm lockfile is present, use it.
-COPY package.json pnpm-lock.yaml* ./
-RUN pnpm config set store-dir /app/node_modules/.pnpm-store \
-  && if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else pnpm install; fi
-
-# Keep a complete copy in the image for non-bind-mounted runs. Compose bind
-# mounts the source tree over /app and keeps node_modules in a named volume.
+# Copy the whole client so the build does not depend on which optional files
+# (lockfile, pnpm workspace, packages/sp-light-client-core) the checkout has. Compose bind
+# mounts the source tree over /app and keeps node_modules and the built client
+# package in named volumes; this copy is for non-bind-mounted runs.
 COPY . ./
+# Scripts are skipped because the root postinstall builds packages/sp-light-client-core; it is
+# built explicitly when present (the TypeScript workspace packages).
+RUN pnpm config set store-dir /app/node_modules/.pnpm-store \
+  && if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile --ignore-scripts; \
+     else pnpm install --ignore-scripts; fi \
+  && if [ -f packages/sp-light-client-core/package.json ]; then pnpm run build:core; fi
 
 # Compose publishes the selected container port; no fixed EXPOSE is needed.
 CMD ["sh", "-lc", "pnpm exec vite --host \"${VITE_HOST:-0.0.0.0}\" --port \"${VITE_PORT:-5173}\" --strictPort"]

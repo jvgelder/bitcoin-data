@@ -1,9 +1,18 @@
-node_modules
-dist
+**/node_modules
+**/dist
+**/*.tsbuildinfo
 .git
 .vite
 .pnpm-store
+.env
 npm-debug.log*
 pnpm-debug.log*
 Dockerfile
 .dockerignore
+
+# The separate WASM build service mounts the initialized Git checkout.
+packages/bip352-wasm/secp
+packages/bip352-wasm/.test-build
+packages/bip352-wasm/sp-test*
+packages/bip352-wasm/scanner.mjs
+packages/bip352-wasm/scanner.wasm

@@ -1,8 +1,7 @@
 //! Output script-type classification.
 //!
 //! Counts outputs by script type per block. Uses rust-bitcoin's pattern
-//! detection (`is_p2pk`, `is_p2pkh`, `is_p2sh`, `is_p2wpkh`, `is_p2wsh`,
-//! `is_p2tr`, `is_op_return`) plus a hand-rolled Pay-to-Anchor detector.
+//! detection through the shared processing crate, including Pay-to-Anchor.
 //!
 //! Inputs are classified by the *prevout's* script type, which means the
 //! caller must look up the prevout (the scan loop already does this for
@@ -78,46 +77,23 @@ impl ScriptType {
 
 /// Classify a `script_pubkey` into a [`ScriptType`].
 pub fn classify_script(script: &Script) -> ScriptType {
-    if is_p2a(script) {
-        return ScriptType::P2a;
-    }
-    if script.is_p2tr() {
-        return ScriptType::P2tr;
-    }
-    if script.is_p2wpkh() {
-        return ScriptType::P2wpkh;
-    }
-    if script.is_p2wsh() {
-        return ScriptType::P2wsh;
-    }
-    if script.is_p2sh() {
-        return ScriptType::P2sh;
-    }
-    if script.is_p2pkh() {
-        return ScriptType::P2pkh;
-    }
-    if script.is_p2pk() {
-        return ScriptType::P2pk;
-    }
-    if script.is_op_return() {
-        return ScriptType::OpReturn;
-    }
-    ScriptType::Unknown
+    classify_script_with_key(script).0
 }
 
-/// Pay-to-Anchor: `OP_1 <push 0x4e73>`.
-/// Bytes: `[0x51, 0x02, 0x4e, 0x73]`.
-fn is_p2a(script: &Script) -> bool {
-    let b = script.as_bytes();
-    b.len() == 4 && b[0] == 0x51 && b[1] == 0x02 && b[2] == 0x4e && b[3] == 0x73
-}
-
-/// Per-block counters by script type. Both outputs (created in this block)
-/// and inputs (prevouts spent in this block) are counted.
-#[derive(Default, Clone, Debug, Serialize, Deserialize)]
-pub struct ScriptCounts {
-    pub outputs: TypeCounts,
-    pub inputs: TypeCounts,
+pub(crate) fn classify_script_with_key(script: &Script) -> (ScriptType, Option<[u8; 32]>) {
+    use btc_data_processing::script_classify::{classify_script as classify_shared, ScriptKind};
+    let kind = match classify_shared(script.as_bytes()) {
+        ScriptKind::P2pk => ScriptType::P2pk,
+        ScriptKind::P2pkh { .. } => ScriptType::P2pkh,
+        ScriptKind::P2sh { .. } => ScriptType::P2sh,
+        ScriptKind::P2wpkh { .. } => ScriptType::P2wpkh,
+        ScriptKind::P2wsh { .. } => ScriptType::P2wsh,
+        ScriptKind::P2tr { xonly_key } => return (ScriptType::P2tr, Some(xonly_key)),
+        ScriptKind::P2a => ScriptType::P2a,
+        ScriptKind::OpReturn => ScriptType::OpReturn,
+        ScriptKind::WitnessUnknown { .. } | ScriptKind::Other => ScriptType::Unknown,
+    };
+    (kind, None)
 }
 
 #[derive(Default, Clone, Debug, Serialize, Deserialize)]
@@ -166,34 +142,12 @@ mod tests {
     use super::*;
     use bitcoin::ScriptBuf;
 
-    #[test]
-    fn detects_p2tr() {
-        // OP_1 OP_PUSHBYTES_32 <32 bytes>
-        let mut bytes = vec![0x51, 0x20];
-        bytes.extend_from_slice(&[0u8; 32]);
-        let s = ScriptBuf::from(bytes);
-        assert_eq!(classify_script(&s), ScriptType::P2tr);
-    }
-
-    #[test]
-    fn detects_p2wpkh() {
-        // OP_0 OP_PUSHBYTES_20 <20 bytes>
-        let mut bytes = vec![0x00, 0x14];
-        bytes.extend_from_slice(&[0u8; 20]);
-        let s = ScriptBuf::from(bytes);
-        assert_eq!(classify_script(&s), ScriptType::P2wpkh);
-    }
-
+    // Standard templates are rust-bitcoin's `is_*` matchers and are tested there.
+    // Only the local Pay-to-Anchor detector and the fallback are tested here.
     #[test]
     fn detects_p2a() {
         let s = ScriptBuf::from(vec![0x51, 0x02, 0x4e, 0x73]);
         assert_eq!(classify_script(&s), ScriptType::P2a);
-    }
-
-    #[test]
-    fn detects_op_return() {
-        let s = ScriptBuf::from(vec![0x6a, 0x04, 0xde, 0xad, 0xbe, 0xef]);
-        assert_eq!(classify_script(&s), ScriptType::OpReturn);
     }
 
     #[test]

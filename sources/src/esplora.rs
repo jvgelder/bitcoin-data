@@ -5,8 +5,9 @@
 //! - Source-wide dormancy on 429/5xx (all in-flight tasks back off together).
 //! - `Retry-After` header honored when present.
 
+use crate::source::BlockSource;
 use async_trait::async_trait;
-use btc_data_core::source::BlockSource;
+use btc_data_core::hash::{from_display_hex, to_display_hex};
 use bytes::Bytes;
 
 pub struct EsploraSource {
@@ -143,25 +144,12 @@ impl BlockSource for EsploraSource {
         let url = format!("{}/block-height/{height}", self.base);
         let resp = self.get_with_retry(&url).await?;
         let text = resp.text().await?;
-        let trimmed = text.trim();
-        if trimmed.len() != 64 || !trimmed.chars().all(|c| c.is_ascii_hexdigit()) {
-            anyhow::bail!(
-                "{}: expected 64-char hex block hash for height {}, got {:?}",
-                self.base,
-                height,
-                trimmed.chars().take(120).collect::<String>()
-            );
-        }
-        let mut out = [0u8; 32];
-        hex::decode_to_slice(trimmed, &mut out)?;
-        out.reverse();
-        Ok(out)
+        from_display_hex(&text)
+            .map_err(|e| anyhow::anyhow!("{}: block hash for height {height}: {e}", self.base))
     }
 
     async fn get_block_raw(&self, hash: [u8; 32]) -> anyhow::Result<Bytes> {
-        let mut display = hash;
-        display.reverse();
-        let hash_hex = hex::encode(display);
+        let hash_hex = to_display_hex(hash);
         let url = format!("{}/block/{hash_hex}/raw", self.base);
         let resp = self.get_with_retry(&url).await?;
         Ok(resp.bytes().await?)

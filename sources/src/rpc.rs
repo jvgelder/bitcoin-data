@@ -1,8 +1,9 @@
 //! bitcoind JSON-RPC source (verbosity=0 → raw hex).
 
+use crate::block::RawBlockFrame;
+use crate::source::BlockSource;
 use async_trait::async_trait;
-use btc_data_core::block::RawBlockFrame;
-use btc_data_core::source::BlockSource;
+use btc_data_core::hash::{from_display_hex, to_display_hex};
 use bytes::Bytes;
 use std::path::{Path, PathBuf};
 
@@ -158,18 +159,11 @@ fn default_bitcoin_datadir() -> Option<PathBuf> {
 #[async_trait]
 impl BlockSource for RpcSource {
     async fn get_block_hash(&self, height: u64) -> anyhow::Result<[u8; 32]> {
-        let hex_str = self.rpc.get_block_hash(height).await?;
-        let mut out = [0u8; 32];
-        hex::decode_to_slice(&hex_str, &mut out)?;
-        // Bitcoin reports block hashes reversed.
-        out.reverse();
-        Ok(out)
+        from_display_hex(&self.rpc.get_block_hash(height).await?)
     }
 
     async fn get_block_raw(&self, hash: [u8; 32]) -> anyhow::Result<Bytes> {
-        let mut display = hash;
-        display.reverse();
-        let hex_str = hex::encode(display);
+        let hex_str = to_display_hex(hash);
         Ok(Bytes::from(self.rpc.get_block_raw_hex(&hex_str).await?))
     }
 
@@ -184,15 +178,10 @@ impl BlockSource for RpcSource {
     ) -> anyhow::Result<Vec<RawBlockFrame>> {
         let hashes_hex = self.rpc.get_block_hashes(start_height, count).await?;
 
-        let mut hashes = Vec::with_capacity(hashes_hex.len());
-        for hash_hex in &hashes_hex {
-            let mut hash = [0u8; 32];
-            hex::decode_to_slice(hash_hex, &mut hash)?;
-            // Bitcoin Core returns display-order hashes. Internally this
-            // project uses consensus/hash byte order.
-            hash.reverse();
-            hashes.push(hash);
-        }
+        let hashes = hashes_hex
+            .iter()
+            .map(|hash_hex| from_display_hex(hash_hex))
+            .collect::<anyhow::Result<Vec<_>>>()?;
 
         let bytes = self.rpc.get_blocks_raw_hex(&hashes_hex).await?;
         if bytes.len() != hashes.len() {

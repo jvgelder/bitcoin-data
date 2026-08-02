@@ -1,0 +1,13 @@
+{
+  "name": "@bitcoindata/bip352-wasm",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/nativeScanner.ts"
+  },
+  "scripts": {
+    "build": "make wasm",
+    "test": "make test verify sanitize vectors bindings"
+  }
+}

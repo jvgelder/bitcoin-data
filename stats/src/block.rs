@@ -8,7 +8,7 @@
 
 use crate::histogram::Log2Hist;
 use crate::script::{ScriptType, TypeCounts};
-use crate::transaction::{SpendClass, SpendPath};
+use btc_data_processing::taproot::{SpendClass, SpendPath};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
@@ -142,24 +142,6 @@ impl Default for CodecEstimate {
 }
 
 impl CodecEstimate {
-    /// Add a value where zero is valid. Elias-delta is charged on `value + 1`.
-    pub fn add_zeroable(&mut self, value: u64) {
-        let costs = CodecValueCosts::new(value, true);
-        self.add_costs(value, &costs);
-    }
-
-    /// Add a value known to be >= 1. Elias-delta is charged directly.
-    pub fn add_nonzero(&mut self, value: u64) {
-        debug_assert!(value > 0);
-        let costs = CodecValueCosts::new(value, false);
-        self.add_costs(value, &costs);
-    }
-
-    /// Backwards-compatible default for zeroable values.
-    pub fn add(&mut self, value: u64) {
-        self.add_zeroable(value);
-    }
-
     #[inline]
     pub fn add_costs(&mut self, value: u64, costs: &CodecValueCosts) {
         self.add_costs_no_hist(costs);
@@ -454,6 +436,43 @@ pub fn measure_sorted_uid_stream(
     }
 }
 
+/// Shared P2TR spend classification; persisted report fields stay flat.
+/// Keeping the flattened structures preserves checkpoint and CSV field ordering.
+#[derive(Default, Clone, Copy, Debug)]
+struct SpendCounters {
+    keypath: u64,
+    scriptpath: u64,
+    nums: u64,
+    sp_eligible: u64,
+    inscription: u64,
+    nums_and_inscription: u64,
+}
+
+impl SpendCounters {
+    fn record(&mut self, class: SpendClass) {
+        match class.path {
+            SpendPath::Key => {
+                self.keypath += 1;
+                self.sp_eligible += 1;
+            }
+            SpendPath::ScriptNonNums => {
+                self.scriptpath += 1;
+                self.sp_eligible += 1;
+            }
+            SpendPath::ScriptNums => {
+                self.scriptpath += 1;
+                self.nums += 1;
+            }
+        }
+        if class.inscription {
+            self.inscription += 1;
+            if class.path == SpendPath::ScriptNums {
+                self.nums_and_inscription += 1;
+            }
+        }
+    }
+}
+
 /// Overall run summary — counters only, no per-spend retention.
 #[derive(Default, Clone, Debug, Serialize, Deserialize)]
 pub struct Stats {
@@ -512,26 +531,14 @@ impl Stats {
             SpendContext::SameBlock => self.p2tr_same_block_spends += 1,
             SpendContext::Earlier => {}
         }
-        match class.path {
-            SpendPath::Key => {
-                self.p2tr_keypath_spends += 1;
-                self.p2tr_sp_eligible_spends += 1;
-            }
-            SpendPath::ScriptNonNums => {
-                self.p2tr_scriptpath_spends += 1;
-                self.p2tr_sp_eligible_spends += 1;
-            }
-            SpendPath::ScriptNums => {
-                self.p2tr_scriptpath_spends += 1;
-                self.p2tr_nums_spends += 1;
-            }
-        }
-        if class.inscription {
-            self.p2tr_inscription_spends += 1;
-            if class.path == SpendPath::ScriptNums {
-                self.p2tr_nums_and_inscription_spends += 1;
-            }
-        }
+        let mut counts = SpendCounters::default();
+        counts.record(class);
+        self.p2tr_keypath_spends += counts.keypath;
+        self.p2tr_scriptpath_spends += counts.scriptpath;
+        self.p2tr_nums_spends += counts.nums;
+        self.p2tr_sp_eligible_spends += counts.sp_eligible;
+        self.p2tr_inscription_spends += counts.inscription;
+        self.p2tr_nums_and_inscription_spends += counts.nums_and_inscription;
     }
 
     pub fn record_output_script(&mut self, t: ScriptType) {
@@ -660,50 +667,11 @@ fn print_script_type_table(label: &str, c: &TypeCounts, total: u64) {
     row("unknown", c.unknown);
 }
 
-/// Metrics that can be computed from the block itself.
-///
-/// These are restart-friendly and can be keyed by `(height, block_hash,
-/// stats_version)` in durable sinks.
-#[derive(Default, Clone, Serialize, Deserialize)]
-pub struct BlockLocalStats {
-    pub output_count: u64,
-    pub p2tr_output_count: u64,
-    pub script_outputs: TypeCounts,
-}
-
-/// Metrics that depend on previous-chain state such as the UTXO map,
-/// historical P2TR keys, or global output IDs.
-#[derive(Default, Clone, Serialize, Deserialize)]
-pub struct ChainDerivedStats {
-    pub last_global_id: u64,
-    pub p2tr_reused_count: u64,
-    pub spends: u64,
-    pub p2tr_spends: u64,
-    pub p2tr_keypath_spends: u64,
-    pub p2tr_scriptpath_spends: u64,
-    pub p2tr_nums_spends: u64,
-    pub p2tr_sp_eligible_spends: u64,
-    pub p2tr_inscription_spends: u64,
-    pub p2tr_nums_and_inscription_spends: u64,
-    pub nonsp_txs: u64,
-    pub nonsp_tx_outputs: u64,
-    pub script_inputs: TypeCounts,
-    pub utxo_hash: String,
-    pub utxo_hash_window: u64,
-}
-
-/// Frozen per-block snapshot. One per scanned block.
-///
-/// The flat fields are retained for CSV/backwards compatibility, while
-/// `local` and `chain` make the two stats classes explicit for future
-/// SQLite/DuckDB sinks.
+/// Current flat per-block snapshot used by CSV and checkpoint sinks.
 #[derive(Default, Clone, Serialize, Deserialize)]
 pub struct BlockStats {
     pub height: u64,
     pub block_hash: String,
-    pub stats_version: u32,
-    pub local: BlockLocalStats,
-    pub chain: ChainDerivedStats,
     pub last_global_id: u64,
     pub output_count: u64,
     pub p2tr_output_count: u64,
@@ -745,35 +713,8 @@ impl BlockStats {
     pub fn new(height: u64) -> Self {
         Self {
             height,
-            stats_version: crate::STATS_STATE_VERSION,
             ..Default::default()
         }
-    }
-
-    /// Refresh typed stats classes from the flat compatibility fields.
-    pub fn refresh_classes(&mut self) {
-        self.local = BlockLocalStats {
-            output_count: self.output_count,
-            p2tr_output_count: self.p2tr_output_count,
-            script_outputs: self.script_outputs.clone(),
-        };
-        self.chain = ChainDerivedStats {
-            last_global_id: self.last_global_id,
-            p2tr_reused_count: self.p2tr_reused_count,
-            spends: self.spends,
-            p2tr_spends: self.p2tr_spends,
-            p2tr_keypath_spends: self.p2tr_keypath_spends,
-            p2tr_scriptpath_spends: self.p2tr_scriptpath_spends,
-            p2tr_nums_spends: self.p2tr_nums_spends,
-            p2tr_sp_eligible_spends: self.p2tr_sp_eligible_spends,
-            p2tr_inscription_spends: self.p2tr_inscription_spends,
-            p2tr_nums_and_inscription_spends: self.p2tr_nums_and_inscription_spends,
-            nonsp_txs: self.nonsp_txs,
-            nonsp_tx_outputs: self.nonsp_tx_outputs,
-            script_inputs: self.script_inputs.clone(),
-            utxo_hash: self.utxo_hash.clone(),
-            utxo_hash_window: self.utxo_hash_window,
-        };
     }
 }
 
@@ -841,26 +782,14 @@ impl PerBlock {
 
     pub fn record_p2tr_spend(&mut self, class: SpendClass) {
         self.p2tr_spends += 1;
-        match class.path {
-            SpendPath::Key => {
-                self.p2tr_keypath_spends += 1;
-                self.p2tr_sp_eligible_spends += 1;
-            }
-            SpendPath::ScriptNonNums => {
-                self.p2tr_scriptpath_spends += 1;
-                self.p2tr_sp_eligible_spends += 1;
-            }
-            SpendPath::ScriptNums => {
-                self.p2tr_scriptpath_spends += 1;
-                self.p2tr_nums_spends += 1;
-            }
-        }
-        if class.inscription {
-            self.p2tr_inscription_spends += 1;
-            if class.path == SpendPath::ScriptNums {
-                self.p2tr_nums_and_inscription_spends += 1;
-            }
-        }
+        let mut counts = SpendCounters::default();
+        counts.record(class);
+        self.p2tr_keypath_spends += counts.keypath;
+        self.p2tr_scriptpath_spends += counts.scriptpath;
+        self.p2tr_nums_spends += counts.nums;
+        self.p2tr_sp_eligible_spends += counts.sp_eligible;
+        self.p2tr_inscription_spends += counts.inscription;
+        self.p2tr_nums_and_inscription_spends += counts.nums_and_inscription;
     }
 
     pub fn record_output(&mut self, is_p2tr: bool, reused: bool) {

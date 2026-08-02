@@ -1,0 +1,28 @@
+[package]
+name = "btc-data-apps"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "light-server"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+config.workspace = true
+serde.workspace = true
+btc-data-core.workspace = true
+btc-data-archive.workspace = true
+btc-data-indexer.workspace = true
+btc-data-sources.workspace = true
+btc-data-server = { path = "../server", default-features = false, features = ["indexer"] }
+tokio = { workspace = true, features = ["signal"] }
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[features]
+default = ["ipc"]
+ipc = ["btc-data-server/ipc", "btc-data-sources/ipc", "btc-data-indexer/ipc"]

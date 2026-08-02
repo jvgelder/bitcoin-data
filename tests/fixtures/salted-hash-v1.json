@@ -1,0 +1,133 @@
+{
+  "cases": [
+    {
+      "domain": "outpoint",
+      "salt": "0000000000000000000000000000000000000000000000000000000000000000",
+      "fields": [
+        "1f1e1d1c1b1a191817161514131211100f0e0d0c0b0a09080706050403020100",
+        "00000000"
+      ],
+      "digest": "18dd484797fcf6600020742440d2d10d5351d93f150de4b1a538df31de9026b4",
+      "key": "18dd484797fcf6600020742440d2d10d",
+      "row": "0000002a"
+    },
+    {
+      "domain": "outpoint",
+      "salt": "0000000000000000000000000000000000000000000000000000000000000000",
+      "fields": [
+        "1f1e1d1c1b1a191817161514131211100f0e0d0c0b0a09080706050403020100",
+        "01020304"
+      ],
+      "digest": "e058d14e99d6f283e4be54311b21b293f26f8d5598767e8333a845e780d0bb05",
+      "key": "e058d14e99d6f283e4be54311b21b293",
+      "row": "0000002a"
+    },
+    {
+      "domain": "outpoint",
+      "salt": "0000000000000000000000000000000000000000000000000000000000000000",
+      "fields": [
+        "1f1e1d1c1b1a191817161514131211100f0e0d0c0b0a09080706050403020100",
+        "ffffffff"
+      ],
+      "digest": "1803a8ebef0050a3b490e2d2be63304ef5907de48760d864c0c9bff2e470d643",
+      "key": "1803a8ebef0050a3b490e2d2be63304e",
+      "row": "0000002a"
+    },
+    {
+      "domain": "outpoint",
+      "salt": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "fields": [
+        "1f1e1d1c1b1a191817161514131211100f0e0d0c0b0a09080706050403020100",
+        "00000000"
+      ],
+      "digest": "b126fe5f2b303345816e2c09641f5981f6dad2fa72d1f8a59a82920676b20454",
+      "key": "b126fe5f2b303345816e2c09641f5981",
+      "row": "0000002a"
+    },
+    {
+      "domain": "outpoint",
+      "salt": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "fields": [
+        "1f1e1d1c1b1a191817161514131211100f0e0d0c0b0a09080706050403020100",
+        "01020304"
+      ],
+      "digest": "29400c047191bd5518ceb86ba08d921cd1694b8678e05e12943b57897b591670",
+      "key": "29400c047191bd5518ceb86ba08d921c",
+      "row": "0000002a"
+    },
+    {
+      "domain": "outpoint",
+      "salt": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "fields": [
+        "1f1e1d1c1b1a191817161514131211100f0e0d0c0b0a09080706050403020100",
+        "ffffffff"
+      ],
+      "digest": "2c362f2ec3dd8178be649bd3b1e8a6ba2eceb93a57de624c9af10d0c452d7419",
+      "key": "2c362f2ec3dd8178be649bd3b1e8a6ba",
+      "row": "0000002a"
+    },
+    {
+      "domain": "outpoint",
+      "salt": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "fields": [
+        "1f1e1d1c1b1a191817161514131211100f0e0d0c0b0a09080706050403020100",
+        "00000000"
+      ],
+      "digest": "697fb38b87d78d79b1322bbf4ca6da860477cbd76499f6fa3790d16bb8da3f33",
+      "key": "697fb38b87d78d79b1322bbf4ca6da86",
+      "row": "0000002a"
+    },
+    {
+      "domain": "outpoint",
+      "salt": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "fields": [
+        "1f1e1d1c1b1a191817161514131211100f0e0d0c0b0a09080706050403020100",
+        "01020304"
+      ],
+      "digest": "4f01fa9a8181d691d6519a5b4b884dbc06b41244258e6df11582df06ebcfc819",
+      "key": "4f01fa9a8181d691d6519a5b4b884dbc",
+      "row": "0000002a"
+    },
+    {
+      "domain": "outpoint",
+      "salt": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "fields": [
+        "1f1e1d1c1b1a191817161514131211100f0e0d0c0b0a09080706050403020100",
+        "ffffffff"
+      ],
+      "digest": "c607ba70d26ec6f6635f76eefc6545639c36ee3b99604f5405c61dea778b52f1",
+      "key": "c607ba70d26ec6f6635f76eefc654563",
+      "row": "0000002a"
+    },
+    {
+      "domain": "reuse",
+      "salt": "0000000000000000000000000000000000000000000000000000000000000000",
+      "fields": [
+        "1f1e1d1c1b1a191817161514131211100f0e0d0c0b0a09080706050403020100"
+      ],
+      "digest": "95c433a2f13d9a702ab61eab70240c646bd9785a4ced144e04256cf3057bb572",
+      "key": "95c433a2f13d9a702ab61eab70240c64",
+      "row": "0003f0"
+    },
+    {
+      "domain": "reuse",
+      "salt": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "fields": [
+        "1f1e1d1c1b1a191817161514131211100f0e0d0c0b0a09080706050403020100"
+      ],
+      "digest": "09680ed8a28dcd78f88e0fbca6e445e559a5812dc58234a8b70d10b132c4f087",
+      "key": "09680ed8a28dcd78f88e0fbca6e445e5",
+      "row": "0003f0"
+    },
+    {
+      "domain": "reuse",
+      "salt": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "fields": [
+        "1f1e1d1c1b1a191817161514131211100f0e0d0c0b0a09080706050403020100"
+      ],
+      "digest": "3e9ea70b813bd5139616a1f81f9da8066961b8d6c16b76efbe8bd7752b0a6a12",
+      "key": "3e9ea70b813bd5139616a1f81f9da806",
+      "row": "0003f0"
+    }
+  ]
+}

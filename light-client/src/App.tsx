@@ -1,28 +1,37 @@
-import { useMemo, useState, type ReactNode } from 'react';
-import { AddressBookPage } from './components/AddressBookPage';
-import { BackupPage } from './components/BackupPage';
-import { Dashboard } from './components/Dashboard';
-import { Header } from './components/Header';
-import { ImportPage } from './components/ImportPage';
-import { LabelEditor } from './components/LabelEditor';
-import { OnboardingFlow } from './components/OnboardingFlow';
-import { ReceivePage } from './components/ReceivePage';
-import { SendPage } from './components/SendPage';
-import { SettingsPage } from './components/SettingsPage';
-import { TransactionDetail } from './components/TransactionDetail';
-import { useLightClientState } from './state/LightClientProvider';
-import type { AppPage } from './state/types';
+import { useState, type ReactNode } from 'react';
+import { AddressBookPage } from './ui/AddressBookPage';
+import { BackupPage } from './ui/BackupPage';
+import { Dashboard } from './ui/Dashboard';
+import { Header } from './ui/Header';
+import { SyncProgress } from './ui/SyncProgress';
+import { ImportPage } from './ui/ImportPage';
+import { LabelEditor } from './ui/LabelEditor';
+import { LearnMorePage } from './ui/LearnMorePage';
+import { OnboardingFlow } from './ui/OnboardingFlow';
+import { ReceivePage } from './ui/ReceivePage';
+import { SendPage } from './ui/SendPage';
+import { SettingsPage } from './ui/SettingsPage';
+import { TransactionDetail } from './ui/TransactionDetail';
+import { useLightClientSelector } from './ui/LightClientProvider';
+import type { AppPage } from './wallet/types';
 
 export function App() {
-  const state = useLightClientState();
+  const setupComplete = useLightClientSelector((s) => s.wallet.setupComplete);
   const [page, setPage] = useState<AppPage>('wallet');
   const [selectedTransactionId, setSelectedTransactionId] = useState<string>();
-  const selectedTransaction = useMemo(
-    () => state.transactions.find((tx) => tx.id === selectedTransactionId),
-    [selectedTransactionId, state.transactions],
+  const selectedTransaction = useLightClientSelector((s) =>
+    page === 'transaction' ? s.transactions.find((tx) => tx.id === selectedTransactionId) : undefined,
   );
 
-  if (!state.wallet.setupComplete && page !== 'import') {
+  if (page === 'learn') {
+    return (
+      <Shell page={page} onNavigate={setPage}>
+        <LearnMorePage onBack={() => setPage('wallet')} />
+      </Shell>
+    );
+  }
+
+  if (!setupComplete && page !== 'import') {
     return (
       <Shell page={page} onNavigate={setPage}>
         <OnboardingFlow onComplete={() => setPage('wallet')} onImport={() => setPage('import')} />
@@ -56,11 +65,35 @@ export function App() {
   );
 }
 
-function Shell({ children, page, onNavigate }: { children: ReactNode; page: AppPage; onNavigate(page: AppPage): void }) {
+function Shell({
+  children,
+  page,
+  onNavigate,
+}: {
+  children: ReactNode;
+  page: AppPage;
+  onNavigate: (page: AppPage) => void;
+}) {
+  const reorgPending = useLightClientSelector((s) => Boolean(s.reorgPending));
+  const showSync = useLightClientSelector((s) => s.wallet.setupComplete && !s.demo.enabled);
   return (
     <main className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(79,70,229,0.22),_transparent_34rem),linear-gradient(180deg,_#020617_0%,_#0f172a_100%)] px-4 py-6 text-slate-100 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-5xl">
         <Header page={page} onNavigate={onNavigate} />
+        {reorgPending && (
+          <div
+            role="status"
+            className="mb-5 rounded-xl border border-amber-800 bg-amber-950/30 p-4 text-sm text-amber-100"
+          >
+            The chain changed. Your wallet is rebuilding its history and available balance. If recovery stops, sync
+            again to retry.
+          </div>
+        )}
+        {showSync && (
+          <div className="mb-5">
+            <SyncProgress />
+          </div>
+        )}
         <div className="space-y-5">{children}</div>
       </div>
     </main>

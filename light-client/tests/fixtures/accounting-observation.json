@@ -1,0 +1,63 @@
+{
+  "source": "Existing auditFixture: independent tiny-secp sender math, exact body and parent/input verification; synthetic, not consensus validation.",
+  "light": {
+    "height": 42,
+    "first_tid": 500,
+    "block_hash": "7f694eac4cda3772644dae1fcceae7f46999d162289d541af3d3c12ffb0757a9",
+    "previous_block_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "p2tr_output_count": 3,
+    "tweaks": [
+      {
+        "tweak": "0205409f0d93ab9e2f1380219f4bd709ceacf4b36964dec6ad4169d18dbd984101",
+        "output_count": 2
+      }
+    ],
+    "decoded_output_hashes": [
+      "c2631",
+      "c2631"
+    ],
+    "truncated_output_hashes": "c2631c2631",
+    "truncated_output_hash_bytes": 5,
+    "spent_count": 0,
+    "spent_id_bytes": 0,
+    "spent_ids": "",
+    "decoded_spent_tids": []
+  },
+  "raw": "010000000000000000000000000000000000000000000000000000000000000000000000a8a4cb75fe5899cdc91bd0dc6c64fbf1c6187d8a7a8c6a591d33254d961920fd01f15365ffff7f20010000000201000000010000000000000000000000000000000000000000000000000000000000000000ffffffff02012affffffff0100f2052a01000000225120f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f900000000010000000101797142e6bde5cb92086d89b186b33a95eeb4d8d58d9e05f50edbbdffd7a8290000000000ffffffff02e803000000000000225120cd8a8c0afbd2e22fb3b88a9dceae07b93ac5c17edb9b245909f1e81742f6fb83d007000000000000225120cd8a8c0afbd2e22fb3b88a9dceae07b93ac5c17edb9b245909f1e81742f6fb8300000000",
+  "outputs": [
+    {
+      "tid": 501,
+      "txid": "f58b5cbd28d0c2a1d174711918c57ab66df4787d229d008f86f0ace2caf87eeb",
+      "vout": 0,
+      "scriptPubKey": "5120cd8a8c0afbd2e22fb3b88a9dceae07b93ac5c17edb9b245909f1e81742f6fb83",
+      "valueSat": 1000,
+      "creationHeight": 42,
+      "creationBlockHash": "7f694eac4cda3772644dae1fcceae7f46999d162289d541af3d3c12ffb0757a9",
+      "coinbase": false,
+      "silentPayment": {
+        "scanPoint": "0205409f0d93ab9e2f1380219f4bd709ceacf4b36964dec6ad4169d18dbd984101",
+        "k": 0,
+        "isChange": false,
+        "spendTweak": "e2f80796c43447e10665418a503aeafc5f3ba5732b84b0585baef3ccf3042293",
+        "outputPublicKey": "02cd8a8c0afbd2e22fb3b88a9dceae07b93ac5c17edb9b245909f1e81742f6fb83"
+      }
+    },
+    {
+      "tid": 502,
+      "txid": "f58b5cbd28d0c2a1d174711918c57ab66df4787d229d008f86f0ace2caf87eeb",
+      "vout": 1,
+      "scriptPubKey": "5120cd8a8c0afbd2e22fb3b88a9dceae07b93ac5c17edb9b245909f1e81742f6fb83",
+      "valueSat": 2000,
+      "creationHeight": 42,
+      "creationBlockHash": "7f694eac4cda3772644dae1fcceae7f46999d162289d541af3d3c12ffb0757a9",
+      "coinbase": false,
+      "silentPayment": {
+        "scanPoint": "0205409f0d93ab9e2f1380219f4bd709ceacf4b36964dec6ad4169d18dbd984101",
+        "k": 0,
+        "isChange": false,
+        "spendTweak": "e2f80796c43447e10665418a503aeafc5f3ba5732b84b0585baef3ccf3042293",
+        "outputPublicKey": "02cd8a8c0afbd2e22fb3b88a9dceae07b93ac5c17edb9b245909f1e81742f6fb83"
+      }
+    }
+  ]
+}

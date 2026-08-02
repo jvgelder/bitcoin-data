@@ -1,0 +1,16 @@
+[package]
+name = "btc-data-processing"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Pure Silent Payments transaction processing."
+
+[dependencies]
+btc-data-core.workspace = true
+bitcoin.workspace = true
+serde.workspace = true
+
+[dev-dependencies]
+hex.workspace = true
+serde_json.workspace = true

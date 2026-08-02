@@ -1,7 +1,7 @@
 //! Fanout combinator for `StatsSink`.
 
+use crate::block::{BlockStats, Stats};
 use crate::sinks::{DynStatsSink, StatsSink};
-use crate::{BlockStats, Stats};
 use async_trait::async_trait;
 
 pub struct Fanout {

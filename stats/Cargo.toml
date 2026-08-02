@@ -2,8 +2,8 @@
 name = "btc-data-stats"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
-build = "build.rs"
 description = "Stats accumulators (lib) + btc-data-stats CLI binary that runs the scan loop and emits per-block stats to configurable sinks."
 
 [lib]
@@ -13,8 +13,12 @@ path = "src/lib.rs"
 name = "btc-data-stats"
 path = "src/bin/main.rs"
 
+[[bin]]
+name = "filter-stats"
+path = "src/bin/filter_stats.rs"
+
 [dependencies]
-btc-data-core.workspace = true
+btc-data-processing.workspace = true
 btc-data-sources.workspace = true
 
 anyhow.workspace = true
@@ -29,10 +33,8 @@ serde.workspace = true
 postcard.workspace = true
 ahash.workspace = true
 hashbrown.workspace = true
-capnp = "0.25.4"
+serde_json.workspace = true
 
 [features]
 default = []
 ipc = ["btc-data-sources/ipc"]
-[build-dependencies]
-capnpc.workspace =  true

@@ -1,0 +1,33 @@
+[package]
+name = "btc-data-indexer"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Standalone confirmed-chain indexer and RocksDB persistence"
+
+[dependencies]
+btc-data-core.workspace = true
+btc-data-processing.workspace = true
+btc-data-archive.workspace = true
+btc-data-sources.workspace = true
+anyhow.workspace = true
+async-trait.workspace = true
+thiserror.workspace = true
+bitcoin.workspace = true
+bytes.workspace = true
+futures.workspace = true
+getrandom.workspace = true
+rocksdb.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["signal"] }
+tracing.workspace = true
+
+[dev-dependencies]
+hex.workspace = true
+sha2.workspace = true
+
+[features]
+default = ["ipc"]
+ipc = ["btc-data-sources/ipc"]

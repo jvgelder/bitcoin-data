@@ -1,7 +1,7 @@
 //! CSV sink for `BlockStats` rows.
 
+use crate::block::BlockStats;
 use crate::sinks::StatsSink;
-use crate::BlockStats;
 use async_trait::async_trait;
 use std::path::{Path, PathBuf};
 use tokio::fs::{File, OpenOptions};
@@ -16,7 +16,7 @@ use tokio::sync::Mutex;
 /// - inputs by spent script type (prevout type)
 /// - config snapshot + utxo accumulator
 pub const BLOCK_STATS_HEADER: &str = concat!(
-"height,block_hash,stats_version,last_global_id,output_count,p2tr_output_count,p2tr_reused_count,",
+"height,block_hash,last_global_id,output_count,p2tr_output_count,p2tr_reused_count,",
 "spends,",
 "p2tr_spends,p2tr_keypath_spends,p2tr_scriptpath_spends,p2tr_nums_spends,",
 "p2tr_sp_eligible_spends,p2tr_inscription_spends,p2tr_nums_and_inscription_spends,",
@@ -91,7 +91,6 @@ impl StatsSink for StatsCsvSink {
         let fields = [
             r.height.to_string(),
             r.block_hash.clone(),
-            r.stats_version.to_string(),
             r.last_global_id.to_string(),
             r.output_count.to_string(),
             r.p2tr_output_count.to_string(),
@@ -196,6 +195,6 @@ mod tests {
     #[test]
     fn header_column_count_matches_row() {
         let header_cols = BLOCK_STATS_HEADER.split(',').count();
-        assert_eq!(header_cols, 49, "header column count drift");
+        assert_eq!(header_cols, 48, "header column count drift");
     }
 }

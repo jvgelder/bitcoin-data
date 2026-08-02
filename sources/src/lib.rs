@@ -1,4 +1,10 @@
-//! Concrete `BlockSource` implementations.
+//! Bitcoin block source interfaces, raw frames, ordered fetching, and concrete providers.
+
+pub mod block;
+pub mod build;
+pub use build::{build, SourceSpec};
+pub mod parse;
+pub mod source;
 
 pub mod esplora;
 #[cfg(feature = "ipc")]
@@ -8,11 +14,3 @@ pub mod polling;
 pub mod rest;
 pub mod rpc;
 pub mod rpc_client;
-
-pub use esplora::EsploraSource;
-#[cfg(feature = "ipc")]
-pub use ipc::IpcSource;
-pub use multi::MultiSource;
-pub use polling::PollingTipWatcher;
-pub use rest::RestSource;
-pub use rpc::RpcSource;

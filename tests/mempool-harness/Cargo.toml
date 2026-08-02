@@ -1,0 +1,39 @@
+[package]
+name = "bitcoindata-mempool-checks"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+publish = false
+build = "../../server/build.rs"
+
+# Compile the production mempool modules without RocksDB or IPC.
+[workspace]
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+capnp = "0.25.4"
+btc-data-archive = { path = "../../archive" }
+btc-data-processing = { path = "../../processing" }
+btc-data-core = { path = "../../core" }
+anyhow = "1"
+async-trait = "0.1"
+tracing = { version = "0.1", default-features = false, features = ["std"] }
+axum = "0.8.9"
+bytes = "=1.11.1"
+hex = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "net"] }
+reqwest = { version = "0.13.4", default-features = false, features = ["json"] }
+
+bitcoin = { version = "=0.32.8", features = ["serde"] }
+
+[dev-dependencies]
+sha2 = "0.11.0"
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"
+
+[build-dependencies]
+capnpc = "0.25.3"

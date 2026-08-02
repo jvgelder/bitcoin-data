@@ -1,148 +1,76 @@
 # bitcoin-data
 
-`bitcoin-data` is a Rust workspace for getting Bitcoin block and transaction
-information out of one or more sources and into reusable in-process or
-cross-process representations.
-
-The native Bitcoin data format is Bitcoin Core's consensus-encoded binary block
-format, usually fetched from a node through JSON-RPC, REST, or local IPC. That is
-ideal for Bitcoin nodes, but downstream consumers often need a different access
-pattern: analytics jobs, dashboards, search indexes, warehouses, scanners, or
-light clients. This workspace provides shared source, parsing, and encoding
-building blocks for those consumers.
-
-## Naming
+Silent Payments (BIP352) light client stack: an indexer that turns Bitcoin Core
+blocks into compact per-block light data, a server that serves it, and a browser
+wallet that scans it and verifies receive and tracked spend matches against full
+blocks. Ordinary sync trusts the archive’s scan points and complete key-path
+spend stream, and cross-checks selected hashes with an independent Bitcoin
+provider. Plus shared Rust block-source crates and offline statistics tools.
 
 ```text
-bitcoin-data       workspace / repository
-btc-data-*         workspace crates
-btc-data-sources   concrete block-source implementations
-btc-data-stats     companion statistics scanner
+Bitcoin Core ──▶ light-server (indexer + shared RAM/disk store + HTTP) ──▶ light-client
+   (REST/IPC)                                                           (browser wallet)
 ```
 
-The root README describes the workspace. Crate-specific behavior lives in the
-crate READMEs.
+## Components
 
-## What it does
+| Path | Crate / package | What it is |
+| --- | --- | --- |
+| `indexer/` | `btc-data-indexer` | RocksDB and confirmed-chain indexing library. [README](docs/INDEXER.md) |
+| `server/` | `btc-data-server` | HTTP, public protocol codec and caching library; optional live indexing. [README](server/README.md) |
+| `archive/` | `btc-data-archive` | Private stored-block codec, spentness bitmaps and persistence API. [Format](docs/ARCHIVE-FORMAT.md) |
+| `light-client/` | `btc-data-light-client` | React browser wallet. [README](light-client/README.md) |
+| `light-client/packages/sp-light-client-core/` | `sp-light-client-core` | Transport-independent receive scanning and Bitcoin evidence verification. [README](light-client/packages/sp-light-client-core/README.md) |
+| `light-client/packages/sp-light-client/` | `sp-light-client` | Optional HTTP client and wire codec. [README](light-client/packages/sp-light-client/README.md) |
+| `light-client/packages/wallet/` | `@silent-payments/wallet` | Reusable accounting and spending logic. [README](light-client/packages/wallet/README.md) |
+| `stats/src/filter/` | `btc-data-stats` | Offline measurement of candidate filters over a block range. [docs](docs/FILTER-STATISTICS.md) |
+| `stats/` | `btc-data-stats` | Per-block chain statistics scanner with CSV output. [README](stats/Readme.md) |
+| `apps/` | `btc-data-apps` | Combined executable and operator configuration. |
+| `core/` | `btc-data-core` | Pure hash/type primitives, archive network, output-status values and fixed-width helpers. |
+| `sources/` | `btc-data-sources` | JSON-RPC, REST, Esplora, IPC and multi-source implementations. [README](sources/Readme.md) |
+| `tests/` | | Shared fixtures, protocol doc check, four standalone harness crates. |
+| `tools/` | | Node tool: receive-block audit. |
 
-```text
-                ┌──────────────┐      ┌───────────────┐      ┌──────────────┐
-   sources ────▶│  raw blocks  │ ───▶ │   decoded     │ ───▶ │   encoded    │ ───▶ consumers
-                │ bytes::Bytes │      │ bitcoin::Block│      │ capnp/proto/ │
-                └──────────────┘      └───────────────┘      │  avro/json   │
-                                                             └──────────────┘
+## Running
+
+```sh
+# Minimal live service
+light-server --mode live --bitcoin-rest http://127.0.0.1:8332
+# Full example: use the light.toml in docs/CONFIGURATION.md
+light-server --config /var/lib/lightdata/light.toml --mode live --memory 2GiB
 ```
 
-Three reusable layers:
+`light-server --mode live --bitcoin-rest URL` runs live indexing and HTTP in one process.
+`light-server --mode index --bitcoin-rest URL` indexes without HTTP.
+`light-server` serves the committed archive only. See [configuration](docs/CONFIGURATION.md) for the thirteen CLI options and memory budget. The internal indexer IPC protocol is removed.
+Bitcoin Core IPC remains supported as a block source.
 
-- **Sources** decide where blocks come from. The shared source crate provides
-  JSON-RPC, REST, Esplora, Bitcoin Core IPC, and `MultiSource` implementations.
-  See [`sources/Readme.md`](sources/Readme.md).
-- **Core pipeline** owns shared traits and block-frame types. Raw block payloads
-  use `bytes::Bytes`, so sources that already receive shared byte buffers can
-  pass payloads through without copying.
-- **Encodings** decide what blocks look like on the wire. Cap'n Proto is the
-  canonical wire-format pivot; JSON / Protobuf / Avro adapters read the Cap'n
-  Proto form so the schema stays the single source of truth.
+## Documentation
 
-## Workspace layout
+- [docs/README.md](docs/README.md): index of the design and operation docs.
+- [Wallet integration guide](docs/WALLET-INTEGRATION.md) and [OpenAPI JSON](server/openapi.json): implement a compatible light client.
+- [OPEN-TASKS.md](OPEN-TASKS.md): work still to do.
+- [README-DEPENDENCIES.md](README-DEPENDENCIES.md): offline dependency bundle.
 
-```text
-core/             # shared BlockSource, TipWatcher, block frames, pipeline helpers
-encoding/
-  capnp/          # canonical wire format; schema lives here
-  raw/            # LEB128 / Elias gamma / CompactSize byte-level primitives
-light-server/     # Silent Payments light-data indexer/server; see light-server/README.md
-sources/          # JSON-RPC, REST, Esplora, IPC, MultiSource implementations
-stats/            # Bitcoin Stats companion scanner; see stats/README.md
+## Build and check
+
+Requires Rust 1.85+ (tested with 1.85 and 1.99), `capnproto`, clang, Node 22
+and pnpm 10.
+
+```sh
+cargo build --workspace --release --offline --locked
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+python3 tests/check_protocol_docs.py
+pnpm -C light-client test && pnpm -C light-client typecheck && pnpm -C light-client lint
 ```
 
-## Shared source layer
+CI (`.github/workflows/ci.yml`) also runs the harness crates, fixture
+generators in `--check` mode, the browser contract tests and the benchmark
+workloads.
 
-`core/` defines the source-facing traits used across the workspace:
+### Optional raw-block proxy
 
-- `BlockSource`: resolves heights and hashes to raw consensus-encoded block
-  bytes.
-- `TipWatcher`: lets long-running consumers wait for chain-tip changes when a
-  source supports notifications. IPC can use Bitcoin Core chain notifications;
-  polling is a fallback for sources without native notifications.
+Set `LIGHT_BITCOIN__PROXY_BLOCKS=true` and use `--bitcoin-rest http://127.0.0.1:8332` (or set `[bitcoin] proxy_blocks = true` in the TOML file). Only the operator configures the node. See [configuration](docs/CONFIGURATION.md) and [independent block retrieval](docs/INDEPENDENT-BLOCK-RETRIEVAL.md).
 
-Concrete implementations live in `sources/`:
-
-```text
-RpcSource       Bitcoin Core JSON-RPC
-RestSource      Bitcoin Core REST .bin block payloads
-EsploraSource   Esplora-compatible HTTP APIs
-IpcSource       experimental Bitcoin Core multiprocess IPC source
-MultiSource     round-robin/fallback wrapper over several sources
-```
-
-Detailed source behavior, configuration concepts, and tuning guidance are in
-[`sources/Readme.md`](sources/Readme.md). Keep downstream scanner/indexer CLI
-usage in the consuming crate READMEs, not in the source crate docs.
-
-## Encodings
-
-`bitcoin-data` sources fetch raw consensus block bytes. The shared core parse
-layer can decode those bytes once into `bitcoin::Block`, the rust-bitcoin
-in-memory representation. For consumers in the same process, that may be enough.
-For cross-process or cross-language consumers, encoding adapters convert the
-block into a wire format.
-
-| Encoding | Status | Notes |
-| -------- | ------ | ----- |
-| **Cap'n Proto** | Schema + encoder implemented | The canonical wire format. Schemas in `encoding/capnp/schema/`. Other adapters read the Cap'n Proto form so the schema is the single source of truth. |
-| **Raw bytes** | Implemented | LEB128 / Elias / CompactSize primitives. Used by stats-side compact encodings. |
-
-Schemas are kept aligned manually. Add fields to the canonical Cap'n Proto
-schema first, then update the Protobuf/Avro mirrors.
-
-## Bitcoin Stats
-
-Bitcoin Stats is a companion scanner under `stats/`. It reuses the shared source
-layer to compute per-block and chain-derived statistics, and it has its own CLI,
-checkpointing, metrics, and export documentation.
-
-See [`stats/Readme.md`](stats/Readme.md).
-
-## Optional IPC source
-
-The shared source layer contains an experimental Bitcoin Core multiprocess IPC
-source. IPC is no longer just a planned source: it is used by workspace consumers
-that need local high-throughput block access and, where wired, chain-tip
-notification support through `TipWatcher`.
-
-The IPC implementation depends on Bitcoin Core multiprocess/Chain IPC bindings.
-Exact feature flags are crate-specific; check the consuming crate README and
-Cargo features before building IPC-enabled binaries.
-
-At the source layer, IPC maps the shared block-source operations to Chain IPC
-methods such as:
-
-```text
-get_best_height()
-get_block_hash(height)
-get_block_raw(hash)
-get_block_by_height(height)
-```
-
-For long-running consumers, IPC should prefer native chain notifications over
-polling when `TipWatcher` is implemented for the active source.
-
-## Build
-
-```bash
-# Install Cap'n Proto compiler (needed by encoding/capnp build)
-sudo apt install capnproto    # Debian/Ubuntu
-brew install capnproto        # macOS
-
-cargo build --workspace --release
-```
-
-See crate-specific READMEs for running binaries and choosing source settings:
-
-```text
-sources/Readme.md       source behavior and configuration concepts
-stats/Readme.md         Bitcoin Stats scanner usage
-light-server/README.md  Silent Payments light-data indexer/server protocol and API
-```
+For archive-only library builds without an indexer or RocksDB, use `cargo test -p btc-data-server --no-default-features`. The combined `light-server` application enables the server's `indexer` feature.

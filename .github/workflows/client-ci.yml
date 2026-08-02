@@ -1,0 +1,80 @@
+name: Client CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  merge_group:
+    types: [checks_requested]
+
+permissions:
+  contents: read
+
+jobs:
+  client:
+    name: Client ${{ matrix.check }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - check: Prettier
+            commands: clean_core_dist && pnpm format:check
+          - check: ESLint
+            commands: clean_core_dist && pnpm lint
+          - check: Typecheck
+            commands: |
+              clean_core_dist
+              pnpm typecheck
+              clean_core_dist
+              pnpm bench:typecheck
+          - check: Tests
+            commands: |
+              clean_core_dist
+              pnpm test
+              clean_core_dist
+              pnpm test:core-package
+              clean_core_dist
+              pnpm test:receive-audit
+              clean_core_dist
+              pnpm bench:test
+              node tests/generate-fixed-fingerprint-fixtures.mjs --check
+              python3 ../tests/check_protocol_docs.py
+              python3 ../tests/test_protocol_reference.py
+          - check: Build
+            commands: |
+              clean_core_dist
+              pnpm build
+              clean_core_dist
+              pnpm test:worker-bundle
+    defaults:
+      run:
+        shell: bash
+        working-directory: light-client
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          package_json_file: light-client/package.json
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: light-client/pnpm-lock.yaml
+      - name: Install formatting dependencies
+        if: matrix.check == 'Prettier'
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Install locked dependencies and build workspace packages
+        if: matrix.check != 'Prettier'
+        run: pnpm install --frozen-lockfile
+      - name: Run ${{ matrix.check }} checks
+        run: |
+          clean_core_dist() {
+            rm -rf packages/*/dist
+          }
+          ${{ matrix.commands }}

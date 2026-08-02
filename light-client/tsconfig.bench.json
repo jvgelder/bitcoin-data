@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": { "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.bench.tsbuildinfo", "types": ["node"] },
+  "include": ["bench", "src", "vite.bench.config.ts"],
+  "exclude": ["node_modules", "dist", "dist-bench"]
+}

@@ -3,8 +3,8 @@
 //! IPC sources should implement `TipWatcher` with Core notifications. This
 //! fallback is useful for REST/RPC-style sources and for local development.
 
+use crate::source::{BlockSource, TipWatcher};
 use async_trait::async_trait;
-use btc_data_core::source::{BlockSource, TipWatcher};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -20,18 +20,6 @@ impl PollingTipWatcher {
             source,
             interval,
             name: "polling".to_owned(),
-        }
-    }
-
-    pub fn with_name(
-        source: Arc<dyn BlockSource>,
-        interval: Duration,
-        name: impl Into<String>,
-    ) -> Self {
-        Self {
-            source,
-            interval,
-            name: name.into(),
         }
     }
 }

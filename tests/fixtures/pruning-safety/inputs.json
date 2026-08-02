@@ -1,0 +1,370 @@
+{
+  "version": 1,
+  "note": "Public deterministic test keys; synthetic unsigned blocks with commitment checks, no consensus/tweak-input reconstruction claim.",
+  "wallet": {
+    "private_scan_key": "0000000000000000000000000000000000000000000000000000000000000007",
+    "private_spend_key": "000000000000000000000000000000000000000000000000000000000000000d"
+  },
+  "scan_point": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb",
+  "scripts": [
+    "5120312485c20f19c46016f1410595142efe0c30b6585c159ec81092f5c29b9858f6",
+    "512075145061931c30a85bca7764571bc90e5c8cd36db29ab6bfd92ce4bc171e97ee",
+    "5120c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+    "5120041e9bc30082fdf9b3d6653bf84c2021db02977daf4c50b5513b039c6c239a61"
+  ],
+  "collision": {
+    "labels": 2,
+    "width": 13,
+    "nonce": 9452,
+    "owned_nonce": 23370,
+    "decoy_script": "5120c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+    "candidate_script": "5120874e9e72725e97b613c0e5d1de63d9cd1614c71e8a71f48989045e7eb24d7997",
+    "k": 3
+  },
+  "scenarios": [
+    {
+      "name": "later-spend",
+      "blocks": [
+        {
+          "height": 1108,
+          "first_tid": 500,
+          "raw_hex": "0100000000000000000000000000000000000000000000000000000000000000000000008372e972c124ba2f4da5e454a64036c9e198cb0576aabfb12c0dc3f2e7279cf900f15365ffff7f20ec2400000201000000010000000000000000000000000000000000000000000000000000000000000000ffffffff02012affffffff0100f2052a01000000225120f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f900000000010000000111111111111111111111111111111111111111111111111111111111111111110000000000ffffffff04bc02000000000000225120312485c20f19c46016f1410595142efe0c30b6585c159ec81092f5c29b9858f6010000000000000022512075145061931c30a85bca7764571bc90e5c8cd36db29ab6bfd92ce4bc171e97ee8403000000000000225120c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5b004000000000000225120041e9bc30082fdf9b3d6653bf84c2021db02977daf4c50b5513b039c6c239a6100000000",
+          "raw_block_bytes": 400,
+          "block_hash": "a883c927641ac11d140dfac62893b8055b32b40bceec830e9229f50c3fb5663e",
+          "previous_block_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "p2tr_output_count": 5,
+          "txs": [
+            {
+              "txid_internal": "c23105465c96fe1a8bbf2a828d352598c6eaec0e434b0b6032ffa04d6e124c54",
+              "inputs": [],
+              "outputs": [
+                {
+                  "vout": 0,
+                  "key": "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9"
+                }
+              ],
+              "tweak": null
+            },
+            {
+              "txid_internal": "17dec33164edef547d2d86214cb4642b325eb95d5d8f15a4d3c6950e7e0d9e77",
+              "inputs": [
+                {
+                  "txid_internal": "1111111111111111111111111111111111111111111111111111111111111111",
+                  "vout": 0
+                }
+              ],
+              "outputs": [
+                {
+                  "vout": 0,
+                  "key": "312485c20f19c46016f1410595142efe0c30b6585c159ec81092f5c29b9858f6"
+                },
+                {
+                  "vout": 1,
+                  "key": "75145061931c30a85bca7764571bc90e5c8cd36db29ab6bfd92ce4bc171e97ee"
+                },
+                {
+                  "vout": 2,
+                  "key": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+                },
+                {
+                  "vout": 3,
+                  "key": "041e9bc30082fdf9b3d6653bf84c2021db02977daf4c50b5513b039c6c239a61"
+                }
+              ],
+              "tweak": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb"
+            }
+          ]
+        },
+        {
+          "height": 1109,
+          "first_tid": 505,
+          "raw_hex": "010000003e66b53f0cf529920e83ecce0bb4325b05b89328c6fa0d141dc11a6427c983a8fc01327a5f766ae39e5b2542526b8635ba5c78809162860e499a4d1754a50e5d00f15365ffff7f20ed2400000201000000010000000000000000000000000000000000000000000000000000000000000000ffffffff02012bffffffff0100f2052a01000000225120f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f900000000010000000117dec33164edef547d2d86214cb4642b325eb95d5d8f15a4d3c6950e7e0d9e770100000000ffffffff010000000000000000016a00000000",
+          "raw_block_bytes": 238,
+          "block_hash": "8303b9b8d7e09ce3a44994a5aa4ffe7f091af2ac62ab72e02a8d4e475851eca8",
+          "previous_block_hash": "a883c927641ac11d140dfac62893b8055b32b40bceec830e9229f50c3fb5663e",
+          "p2tr_output_count": 1,
+          "txs": [
+            {
+              "txid_internal": "95aa55bcaa43f38ce2bafdb64b50d05d72bec7c342f2cd34cb1f317fb0fd79d5",
+              "inputs": [],
+              "outputs": [
+                {
+                  "vout": 0,
+                  "key": "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9"
+                }
+              ],
+              "tweak": null
+            },
+            {
+              "txid_internal": "e8b6c158ea21b582d2e91923863dafd824874169f3c31cc9b1c75235430ecc89",
+              "inputs": [
+                {
+                  "txid_internal": "17dec33164edef547d2d86214cb4642b325eb95d5d8f15a4d3c6950e7e0d9e77",
+                  "vout": 1
+                }
+              ],
+              "outputs": [],
+              "tweak": null
+            }
+          ]
+        }
+      ],
+      "reuse_first_seen": [
+        {
+          "key": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+          "height": 100
+        }
+      ],
+      "expected_outputs": [
+        {
+          "tid": 501,
+          "vout": 0,
+          "k": 2,
+          "label": 0,
+          "value_sat": 700,
+          "spent_height": null
+        },
+        {
+          "tid": 502,
+          "vout": 1,
+          "k": 0,
+          "label": null,
+          "value_sat": 1,
+          "spent_height": 1109
+        },
+        {
+          "tid": 504,
+          "vout": 3,
+          "k": 1,
+          "label": 3,
+          "value_sat": 1200,
+          "spent_height": null
+        }
+      ],
+      "expected_balance_sat": 1900,
+      "expected_spent_tid": 502
+    },
+    {
+      "name": "same-block",
+      "blocks": [
+        {
+          "height": 2208,
+          "first_tid": 700,
+          "raw_hex": "010000000000000000000000000000000000000000000000000000000000000000000000b28fcefc313bd484cb08d8c8752e66998f728550fb97f8aef8c8d1242c0bc95900f15365ffff7f20020000000301000000010000000000000000000000000000000000000000000000000000000000000000ffffffff02012cffffffff0100f2052a01000000225120f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f900000000010000000111111111111111111111111111111111111111111111111111111111111111110000000000ffffffff04bc02000000000000225120312485c20f19c46016f1410595142efe0c30b6585c159ec81092f5c29b9858f6010000000000000022512075145061931c30a85bca7764571bc90e5c8cd36db29ab6bfd92ce4bc171e97ee8403000000000000225120c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5b004000000000000225120041e9bc30082fdf9b3d6653bf84c2021db02977daf4c50b5513b039c6c239a6100000000010000000117dec33164edef547d2d86214cb4642b325eb95d5d8f15a4d3c6950e7e0d9e770100000000ffffffff010000000000000000016a00000000",
+          "raw_block_bytes": 461,
+          "block_hash": "1d42e911c2a5c902fd1376fe113d74869c651d98193ef432f58a128d25589dea",
+          "previous_block_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "p2tr_output_count": 5,
+          "txs": [
+            {
+              "txid_internal": "db681491d60433c6161fc24760c1b9a751b8019271e2bee9275986932d407d82",
+              "inputs": [],
+              "outputs": [
+                {
+                  "vout": 0,
+                  "key": "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9"
+                }
+              ],
+              "tweak": null
+            },
+            {
+              "txid_internal": "17dec33164edef547d2d86214cb4642b325eb95d5d8f15a4d3c6950e7e0d9e77",
+              "inputs": [
+                {
+                  "txid_internal": "1111111111111111111111111111111111111111111111111111111111111111",
+                  "vout": 0
+                }
+              ],
+              "outputs": [
+                {
+                  "vout": 0,
+                  "key": "312485c20f19c46016f1410595142efe0c30b6585c159ec81092f5c29b9858f6"
+                },
+                {
+                  "vout": 1,
+                  "key": "75145061931c30a85bca7764571bc90e5c8cd36db29ab6bfd92ce4bc171e97ee"
+                },
+                {
+                  "vout": 2,
+                  "key": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+                },
+                {
+                  "vout": 3,
+                  "key": "041e9bc30082fdf9b3d6653bf84c2021db02977daf4c50b5513b039c6c239a61"
+                }
+              ],
+              "tweak": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb"
+            },
+            {
+              "txid_internal": "e8b6c158ea21b582d2e91923863dafd824874169f3c31cc9b1c75235430ecc89",
+              "inputs": [
+                {
+                  "txid_internal": "17dec33164edef547d2d86214cb4642b325eb95d5d8f15a4d3c6950e7e0d9e77",
+                  "vout": 1
+                }
+              ],
+              "outputs": [],
+              "tweak": null
+            }
+          ]
+        }
+      ],
+      "reuse_first_seen": [
+        {
+          "key": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+          "height": 1200
+        }
+      ],
+      "expected_outputs": [
+        {
+          "tid": 701,
+          "vout": 0,
+          "k": 2,
+          "label": 0,
+          "value_sat": 700,
+          "spent_height": null
+        },
+        {
+          "tid": 702,
+          "vout": 1,
+          "k": 0,
+          "label": null,
+          "value_sat": 1,
+          "spent_height": 2208
+        },
+        {
+          "tid": 704,
+          "vout": 3,
+          "k": 1,
+          "label": 3,
+          "value_sat": 1200,
+          "spent_height": null
+        }
+      ],
+      "expected_balance_sat": 1900,
+      "expected_spent_tid": 702
+    },
+    {
+      "name": "owned-collision",
+      "blocks": [
+        {
+          "height": 3308,
+          "first_tid": 900,
+          "raw_hex": "010000000000000000000000000000000000000000000000000000000000000000000000be71d0a6dfa8a78db4f6a1bebbc47dcce609e18806c21adba562691738ffff8000f15365ffff7f204a5b00000201000000010000000000000000000000000000000000000000000000000000000000000000ffffffff02012dffffffff0100f2052a01000000225120f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f900000000010000000111111111111111111111111111111111111111111111111111111111111111110000000000ffffffff04bc02000000000000225120312485c20f19c46016f1410595142efe0c30b6585c159ec81092f5c29b9858f6010000000000000022512075145061931c30a85bca7764571bc90e5c8cd36db29ab6bfd92ce4bc171e97ee8403000000000000225120c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5b004000000000000225120041e9bc30082fdf9b3d6653bf84c2021db02977daf4c50b5513b039c6c239a6100000000",
+          "raw_block_bytes": 400,
+          "block_hash": "c233b9a76eb63d1452b49c8b3c69aaecfde82889664774314c6932d69acc7979",
+          "previous_block_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "p2tr_output_count": 5,
+          "txs": [
+            {
+              "txid_internal": "757faf6372b5490a1ee4e7487e5d1d5b7f130ac2152e2ca7e966ee79726daab3",
+              "inputs": [],
+              "outputs": [
+                {
+                  "vout": 0,
+                  "key": "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9"
+                }
+              ],
+              "tweak": null
+            },
+            {
+              "txid_internal": "17dec33164edef547d2d86214cb4642b325eb95d5d8f15a4d3c6950e7e0d9e77",
+              "inputs": [
+                {
+                  "txid_internal": "1111111111111111111111111111111111111111111111111111111111111111",
+                  "vout": 0
+                }
+              ],
+              "outputs": [
+                {
+                  "vout": 0,
+                  "key": "312485c20f19c46016f1410595142efe0c30b6585c159ec81092f5c29b9858f6"
+                },
+                {
+                  "vout": 1,
+                  "key": "75145061931c30a85bca7764571bc90e5c8cd36db29ab6bfd92ce4bc171e97ee"
+                },
+                {
+                  "vout": 2,
+                  "key": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+                },
+                {
+                  "vout": 3,
+                  "key": "041e9bc30082fdf9b3d6653bf84c2021db02977daf4c50b5513b039c6c239a61"
+                }
+              ],
+              "tweak": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb"
+            }
+          ]
+        },
+        {
+          "height": 3309,
+          "first_tid": 905,
+          "raw_hex": "010000007979cc9ad632694c317447668928e8fdecaa693c8b9cb452143db66ea7b933c2f689cc5bc40e0977293a097883505618539fe5cd9bda382a989e52140b19831d00f15365ffff7f204b5b00000201000000010000000000000000000000000000000000000000000000000000000000000000ffffffff02012effffffff0100f2052a01000000225120f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f900000000010000000117dec33164edef547d2d86214cb4642b325eb95d5d8f15a4d3c6950e7e0d9e770100000000ffffffff010000000000000000016a00000000",
+          "raw_block_bytes": 238,
+          "block_hash": "d67ba2caad6bda859a9c8941320b4bf10fee68afdd96564b3b2928da05d3ae03",
+          "previous_block_hash": "c233b9a76eb63d1452b49c8b3c69aaecfde82889664774314c6932d69acc7979",
+          "p2tr_output_count": 1,
+          "txs": [
+            {
+              "txid_internal": "5ec0c8bad4771505a065780a26a7b7750f26b0bae7bcaecdeea506ed43b693e9",
+              "inputs": [],
+              "outputs": [
+                {
+                  "vout": 0,
+                  "key": "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9"
+                }
+              ],
+              "tweak": null
+            },
+            {
+              "txid_internal": "e8b6c158ea21b582d2e91923863dafd824874169f3c31cc9b1c75235430ecc89",
+              "inputs": [
+                {
+                  "txid_internal": "17dec33164edef547d2d86214cb4642b325eb95d5d8f15a4d3c6950e7e0d9e77",
+                  "vout": 1
+                }
+              ],
+              "outputs": [],
+              "tweak": null
+            }
+          ]
+        }
+      ],
+      "reuse_first_seen": [
+        {
+          "key": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+          "height": 2300
+        }
+      ],
+      "expected_outputs": [
+        {
+          "tid": 901,
+          "vout": 0,
+          "k": 2,
+          "label": 0,
+          "value_sat": 700,
+          "spent_height": null
+        },
+        {
+          "tid": 902,
+          "vout": 1,
+          "k": 0,
+          "label": null,
+          "value_sat": 1,
+          "spent_height": 3309
+        },
+        {
+          "tid": 904,
+          "vout": 3,
+          "k": 1,
+          "label": 3,
+          "value_sat": 1200,
+          "spent_height": null
+        }
+      ],
+      "expected_balance_sat": 1900,
+      "expected_spent_tid": 902
+    }
+  ]
+}

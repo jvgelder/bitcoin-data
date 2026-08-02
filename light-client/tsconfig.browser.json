@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.browser.tsbuildinfo"
+  },
+  "include": [
+    "tests/wallet-database-entry.ts",
+    "tests/wallet-provider.fixture.tsx",
+    "tests/worker-transfer.fixture.ts",
+    "tests/bip352-vectors.browser-entry.ts",
+    "tests/receive-workers.browser-entry.ts",
+    "tests/receive-browser-entry.ts",
+    "src/vite-env.d.ts"
+  ]
+}

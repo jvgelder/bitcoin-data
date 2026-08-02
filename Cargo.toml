@@ -2,16 +2,21 @@
 resolver = "2"
 members = [
     "core",
+    "processing",
+    "archive",
     "stats",
     "sources",
-    "cli",
-    "encoding/capnp",
-    "light-server"
+    "server",
+    "indexer",
+    "apps",
 ]
 
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
+# Oldest supported toolchain. Keeps ICU (via reqwest -> url -> idna) on 2.1.x;
+# ICU 2.2+ needs Rust 1.86.
+rust-version = "1.85"
 license = "MIT"
 
 [workspace.dependencies]
@@ -22,7 +27,6 @@ futures = "0.3"
 
 # Errors / utilities
 anyhow = "1"
-thiserror = "2.0.18"
 hex = "0.4"
 bytes = "1"
 ahash = "0.8"
@@ -32,7 +36,6 @@ hashbrown = { version = "0.17.1", features = ["serde"] }
 reqwest = { version = "0.13.4", features = ["json"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-urlencoding = "2"
 postcard = { version = "1", features = ["alloc"] }
 
 # Bitcoin
@@ -40,6 +43,7 @@ bitcoin = { version = "0.32", features = ["serde"] }
 sha2 = "0.11.0"
 
 # CLI
+config = { version = "=0.15.25", default-features = false, features = ["toml"] }
 clap = { version = "4", features = ["derive", "env"] }
 
 # Cap'n Proto
@@ -48,10 +52,20 @@ capnpc = "0.25.3"
 
 # Internal crates
 btc-data-core    = { path = "core" }
-btc-data-stats   = { path = "stats" }
+btc-data-processing = { path = "processing" }
+btc-data-archive = { path = "archive" }
+btc-data-indexer = { path = "indexer", default-features = false }
 btc-data-sources = { path = "sources" }
-btc-data-encoding-capnp = { path = "encoding/capnp" }
-btc-data-light-server = {path = "light-server"}
-# btc-data-encoding-json  = { path = "encoding/json" }
-# btc-data-encoding-protobuf = { path = "encoding/protobuf" }
-#btc-data-encoding-avro  = { path = "encoding/avro" }
+
+# Shared external dependencies (keep versions and features unchanged).
+axum = "0.8.9"
+getrandom = "=0.3.4"
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+rocksdb = "0.24.0"
+tower = { version = "0.5", features = ["util"] }
+bitcoin-capnp-types = { git = "https://github.com/Sjors/bitcoin-capnp-types", rev = "a804e4fe5668511b3d5e2cdb89d0bcc274f1884d" }
+capnp-rpc = "0.25"
+tokio-util = { version = "0.7.16", features = ["compat"] }
+

@@ -1,0 +1,48 @@
+[package]
+name = "bitcoindata-serving-checks"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+publish = false
+build = "../../server/build.rs"
+
+[workspace]
+
+[lib]
+name = "btc_data_server"
+path = "lib.rs"
+
+[dependencies]
+capnp = "0.25.4"
+btc-data-archive = { path = "../../archive" }
+axum = "0.8.9"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time"] }
+anyhow = "1"
+async-trait = "0.1"
+futures = {package="futures-util",version="0.3",default-features=false,features=["std"]}
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+bitcoin = "=0.32.8"
+btc-data-core = { path = "../../core" }
+hex = "0.4"
+tracing = "0.1"
+
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "=0.2.185"
+
+[dev-dependencies]
+btc-data-processing = { path = "../../processing" }
+http-body-util = "0.1"
+tower = {version="0.5",features=["util"]}
+
+[[bin]]
+name="archive-io-workload"
+path="archive_io_workload.rs"
+
+# This harness imports the production archive reader without its optional indexer.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(feature, values("indexer"))'] }
+
+[build-dependencies]
+capnpc = "0.25.3"

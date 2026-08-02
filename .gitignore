@@ -1,0 +1,23 @@
+/target
+.idea/
+*.csv
+# Local Node runtime compilation cache
+node-compile-cache/
+light-client/bench/results/
+
+# Python-generated caches
+__pycache__/
+*.pyc
+
+# Locally generated experimental native scanner artifacts
+light-client/packages/bip352-wasm/sp-test*
+light-client/packages/bip352-wasm/.test-build/
+light-client/packages/bip352-wasm/scanner.mjs
+light-client/packages/bip352-wasm/scanner.wasm
+light-client/public/native-bip352/
+
+# Node dependencies and build output
+node_modules/
+light-client/dist/
+light-client/packages/*/dist/
+tests/*/target/

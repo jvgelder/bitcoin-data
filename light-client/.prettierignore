@@ -1,0 +1,10 @@
+dist
+node_modules
+coverage
+**/generated/**
+pnpm-lock.yaml
+**/fixtures/**
+public/protocol/
+
+packages/bip352-wasm/
+public/native-bip352/

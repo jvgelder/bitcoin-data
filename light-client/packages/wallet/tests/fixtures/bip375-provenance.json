@@ -1,0 +1,12 @@
+{
+  "repository": "https://github.com/macgyver13/bip375-test-generator",
+  "revision": "4811197f6b96348c47c5ae6c8ec226f27f2f00bd",
+  "path": "bip375_test_vectors.json",
+  "version": "1.2.0",
+  "sha256": "53b2678f654169f7a4f494b51832edd2410ddde5cba0428c23dcd2aa385c8cc1",
+  "license": "MIT",
+  "license_file": "BIP375-LICENSE.txt",
+  "valid_cases": 20,
+  "invalid_cases": 22,
+  "import": "Exact upstream bytes, no local vector generation or normalization."
+}

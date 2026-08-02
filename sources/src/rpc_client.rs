@@ -44,6 +44,21 @@ struct BatchResp<T> {
     error: Option<RpcErr>,
 }
 
+#[derive(Deserialize)]
+struct LimitedReply<R> {
+    id: u64,
+    result: R,
+    error: Option<Value>,
+}
+impl<R> LimitedReply<R> {
+    fn into_result(self, method: &str) -> anyhow::Result<R> {
+        if let Some(error) = self.error {
+            anyhow::bail!("RPC {method} error: {error}");
+        }
+        Ok(self.result)
+    }
+}
+
 #[derive(Deserialize, Debug)]
 struct RpcErr {
     code: i64,
@@ -62,6 +77,98 @@ impl BitcoinRpc {
                 .build()
                 .expect("http client"),
         }
+    }
+
+    /// Deserialize a byte-bounded RPC response directly into its expected type.
+    /// Use `Option<T>` or `Value` when JSON null is a valid result.
+    pub async fn call_limited<R: serde::de::DeserializeOwned>(
+        &self,
+        method: &str,
+        params: Value,
+        max_bytes: usize,
+    ) -> anyhow::Result<R> {
+        let request = Req {
+            jsonrpc: "2.0",
+            id: REQ_ID.fetch_add(1, Ordering::Relaxed),
+            method,
+            params,
+        };
+        let reply: LimitedReply<R> = self.read_limited(&request, max_bytes).await?;
+        anyhow::ensure!(reply.id == request.id, "RPC response id mismatch");
+        reply.into_result(method)
+    }
+
+    /// Bounded batch of calls to the same method. Return results in request
+    /// order and reject missing, duplicate or unexpected response IDs.
+    pub async fn call_batch_limited<R: serde::de::DeserializeOwned>(
+        &self,
+        method: &str,
+        params: Vec<Value>,
+        max_bytes: usize,
+    ) -> anyhow::Result<Vec<R>> {
+        if params.is_empty() {
+            return Ok(Vec::new());
+        }
+        let requests: Vec<_> = params
+            .into_iter()
+            .map(|params| Req {
+                jsonrpc: "2.0",
+                id: REQ_ID.fetch_add(1, Ordering::Relaxed),
+                method,
+                params,
+            })
+            .collect();
+        let responses: Vec<LimitedReply<R>> = self.read_limited(&requests, max_bytes).await?;
+        anyhow::ensure!(
+            responses.len() == requests.len(),
+            "RPC batch response count mismatch"
+        );
+        let mut by_id = HashMap::with_capacity(responses.len());
+        for reply in responses {
+            anyhow::ensure!(
+                by_id.insert(reply.id, reply).is_none(),
+                "duplicate RPC batch response ID"
+            );
+        }
+        requests
+            .iter()
+            .map(|request| {
+                by_id
+                    .remove(&request.id)
+                    .ok_or_else(|| anyhow::anyhow!("RPC batch response ID mismatch"))?
+                    .into_result(method)
+            })
+            .collect()
+    }
+
+    async fn read_limited<P: Serialize + ?Sized, R: serde::de::DeserializeOwned>(
+        &self,
+        request: &P,
+        max_bytes: usize,
+    ) -> anyhow::Result<R> {
+        anyhow::ensure!(max_bytes > 0, "RPC byte limit must be positive");
+        let mut response = self
+            .client
+            .post(&self.url)
+            .basic_auth(&self.user, Some(&self.pass))
+            .json(request)
+            .send()
+            .await?;
+        if let Some(length) = response.content_length() {
+            anyhow::ensure!(
+                length <= max_bytes as u64,
+                "RPC response byte limit exceeded"
+            );
+        }
+        let mut bytes = Vec::new();
+        while let Some(chunk) = response.chunk().await? {
+            anyhow::ensure!(
+                bytes.len().saturating_add(chunk.len()) <= max_bytes,
+                "RPC response byte limit exceeded"
+            );
+            bytes.extend_from_slice(&chunk);
+        }
+        Ok(serde_json::from_slice(&bytes)?)
     }
 
     async fn call<P, R>(&self, method: &str, params: P) -> anyhow::Result<R>

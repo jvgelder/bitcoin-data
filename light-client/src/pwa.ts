@@ -6,9 +6,13 @@
 export function registerServiceWorker(): void {
   if (!import.meta.env.PROD) return;
   if (!('serviceWorker' in navigator)) return;
-  window.addEventListener('load', () => {
+  const register = () => {
     navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {
       // Offline/installed behavior is progressive enhancement; the app works without it.
     });
-  });
+  };
+  // The entry module can finish after `load` (it awaits the secp256k1 WASM), so a
+  // listener alone would never fire; register immediately once the page has loaded.
+  if (document.readyState === 'complete') register();
+  else window.addEventListener('load', register, { once: true });
 }

@@ -20,7 +20,6 @@ Current metrics include:
 - total outputs and last global output ID
 - spend counts
 - sorted per-block spent-UID encoding estimates
-- sorted per-block spent-UID encoding estimates
 - P2TR output and spend counts
 - P2TR key-path and script-path spend counts
 - NUMS-script detection
@@ -112,43 +111,14 @@ btc-data-stats --esplora https://mempool.space/api \
   --out-per-block stats.csv
 ```
 
-### InfluxDB
-
-Status: planned.
-
-The InfluxDB sink is intended for time-series storage of per-block
-statistics. It is useful for:
-
-- long-running scans
-- Grafana dashboards
-- historical metric queries
-- monitoring metric trends by block height
-
-### Prometheus
-
-Status: planned.
-
-The Prometheus sink is intended for live operational metrics. It is useful
-for:
-
-- node and scanner observability
-- alerting
-- Grafana dashboards
-- tracking current scan progress and recent block metrics
+Other sinks (InfluxDB, Prometheus, SQLite, DuckDB) are ideas; see
+[IDEAS.md](../IDEAS.md).
 
 ## Relationship to `bitcoin-data`
 
-Bitcoin Stats is not a general block-delivery sink. It is a consumer of
-the same block-source layer used by `bitcoin-data`, and it has its own
-stats-specific sinks.
-
-That means:
-
-- top-level `sinks/` are for delivering block data or encoded block streams
-- `stats/src/sinks/` are for exporting derived statistics
-
-This keeps the main README focused on `bitcoin-data` while allowing the
-stats scanner to document its own metrics, CLI, and output targets here.
+Bitcoin Stats consumes the shared block-source layer (`core/`, `sources/`) and
+exports derived statistics through its own sinks in `stats/src/sinks/`. It does
+not deliver block data.
 
 ## Stats classes
 
@@ -160,7 +130,7 @@ Block-local stats can be computed from the current block alone and are
 safe to store idempotently using:
 
 ```text
-(height, block_hash, stats_version)
+(height, block_hash)
 ```
 
 Examples include output counts, P2TR output counts, output script-type
@@ -178,9 +148,7 @@ Examples include spent-prevout script-type breakdowns, sorted spent-UID codec
 spend counts, P2TR key reuse, spend-offset histograms, and UTXO-derived
 accumulator values.
 
-The CSV output remains a flat per-block row for compatibility, but the Rust
-model now exposes the distinction through `BlockLocalStats` and
-`ChainDerivedStats`.
+The current Rust model and CSV use a single flat `BlockStats` per-block row. Duplicate typed classes and their refresh adapter have been removed.
 
 
 ## Optional IPC source
@@ -269,7 +237,7 @@ On startup with `--resume`, Bitcoin Stats:
 1. loads checkpoints newest first;
 2. verifies `checkpoint.height` still maps to `checkpoint.block_hash` on the
    configured source;
-3. skips checkpoints with stale stats versions or incompatible scanner
+3. skips checkpoints that fail to load or have a different scanner
    configuration;
 4. restores the newest valid checkpoint;
 5. asks each sink to roll back to the restored height;
@@ -328,37 +296,7 @@ library hasher. This keeps average lookup/insert/remove behavior at `O(1)` but
 reduces the constant cost of hashing millions of `OutPoint` keys during long
 scans.
 
-## Durable stores and sync targets
-
-CSV is useful for batch scans and quick inspection. SQLite and DuckDB are
-better fits for idempotent local storage and downstream synchronization.
-
-The intended durable-store key is:
-
-```text
-(height, block_hash, stats_version)
-```
-
-This allows a store to:
-
-- skip rows it already has for the same exact block and stats version;
-- keep alternate rows if a reorg produced a different block at the same height;
-- remove or ignore rows above a restored checkpoint;
-- invalidate old rows when `STATS_STATE_VERSION` changes.
-
-Planned targets:
-
-### SQLite
-
-SQLite is the preferred local durable store for resumable scans and simple
-applications. It should use `INSERT OR REPLACE` / upsert semantics keyed by
-`(height, block_hash, stats_version)`.
-
-### DuckDB
-
-DuckDB is the preferred analytics sync/export target. It is useful for large
-local scans, ad hoc SQL analysis, and exporting per-block stats into Parquet
-or other warehouse-friendly formats.
+## Source notes
 
 ### Bitcoin Core REST source
 

@@ -1,0 +1,41 @@
+{
+  "name": "@silent-payments/wallet",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "src",
+    "README.md",
+    "examples",
+    "LICENSE-Caravan",
+    "THIRD_PARTY.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./accounting": {
+      "types": "./dist/accounting/index.d.ts",
+      "import": "./dist/accounting/index.js"
+    },
+    "./spending": {
+      "types": "./dist/spending/index.d.ts",
+      "import": "./dist/spending/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@bitcoindata/common": "workspace:*",
+    "bitcoinjs-lib": "7.0.1",
+    "sp-light-client-core": "workspace:*"
+  },
+  "devDependencies": {
+    "tiny-secp256k1": "2.2.4",
+    "typescript": "6.0.3"
+  }
+}

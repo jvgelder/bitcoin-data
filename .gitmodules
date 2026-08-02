@@ -1,0 +1,3 @@
+[submodule "light-client/packages/bip352-wasm/secp"]
+	path = light-client/packages/bip352-wasm/secp
+	url = https://github.com/bitcoin-core/secp256k1.git

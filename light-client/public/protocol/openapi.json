@@ -1,0 +1,845 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Silent Payments light-data API",
+    "version": "development",
+    "description": "Current development HTTP contract. The required OpenAPI info.version is documentation metadata, not a negotiated protocol version. Binary layouts are specified in server/schema/light.capnp and docs/PROTOCOL.md. No wallet keys or payment selectors are required."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:3000",
+      "description": "Example local light server; replace with your configured server URL."
+    }
+  ],
+  "tags": [
+    {
+      "name": "Metadata"
+    },
+    {
+      "name": "Confirmed"
+    },
+    {
+      "name": "Mempool"
+    },
+    {
+      "name": "Optional block proxy"
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "Metadata"
+        ],
+        "operationId": "getHealth",
+        "summary": "Check HTTP liveness",
+        "description": "A successful health response does not imply a usable archive or mempool snapshot.",
+        "responses": {
+          "200": {
+            "description": "HTTP process is responsive.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/manifest": {
+      "get": {
+        "tags": [
+          "Metadata"
+        ],
+        "operationId": "getManifest",
+        "summary": "Get the served archive identity",
+        "description": "Use the network, start height and tip to identify the tID namespace and reconcile with independent headers.",
+        "responses": {
+          "200": {
+            "description": "Current served manifest.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Manifest"
+                }
+              }
+            }
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/tip": {
+      "get": {
+        "tags": [
+          "Metadata"
+        ],
+        "operationId": "getTip",
+        "summary": "Get the served chain tip",
+        "description": "The served tip is not necessarily the latest Bitcoin Core tip during ongoing indexing.",
+        "responses": {
+          "200": {
+            "description": "Current served tip.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChainTip"
+                }
+              }
+            }
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/blocks/{height}/light": {
+      "get": {
+        "tags": [
+          "Confirmed"
+        ],
+        "operationId": "getLightBlock",
+        "summary": "Get a single light block",
+        "description": "One unframed packed Cap\u2019n Proto LightBlock. See server/schema/light.capnp and docs/PROTOCOL.md.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Height"
+          },
+          {
+            "$ref": "#/components/parameters/CutThroughStart"
+          },
+          {
+            "$ref": "#/components/parameters/FullOutputKeys"
+          },
+          {
+            "$ref": "#/components/parameters/IncludeSpentIds"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Packed LightBlock.",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "headers": {
+              "x-bitcoindata-tip-height": {
+                "$ref": "#/components/headers/TipHeight"
+              },
+              "x-bitcoindata-tip-hash": {
+                "$ref": "#/components/headers/TipHash"
+              },
+              "x-bitcoin-block-height": {
+                "$ref": "#/components/headers/BlockHeight"
+              },
+              "x-bitcoin-block-hash": {
+                "$ref": "#/components/headers/BlockHash"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/blocks/light": {
+      "get": {
+        "tags": [
+          "Confirmed"
+        ],
+        "operationId": "getLightRange",
+        "summary": "Get a paginated light-block range",
+        "description": "BDSR: 4-byte magic, little-endian uint32 message count, then uint32 byte length and packed LightBlock per record. Follow next-start; no count parameter.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Start"
+          },
+          {
+            "$ref": "#/components/parameters/CutThroughStart"
+          },
+          {
+            "$ref": "#/components/parameters/FullOutputKeys"
+          },
+          {
+            "$ref": "#/components/parameters/IncludeSpentIds"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consecutive packed LightBlocks framed as BDSR.",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "headers": {
+              "x-bitcoindata-tip-height": {
+                "$ref": "#/components/headers/TipHeight"
+              },
+              "x-bitcoindata-tip-hash": {
+                "$ref": "#/components/headers/TipHash"
+              },
+              "x-bitcoindata-range-start": {
+                "$ref": "#/components/headers/RangeStart"
+              },
+              "x-bitcoindata-range-end": {
+                "$ref": "#/components/headers/RangeEnd"
+              },
+              "x-bitcoindata-next-start": {
+                "$ref": "#/components/headers/NextStart"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/blocks/spends": {
+      "get": {
+        "tags": [
+          "Confirmed"
+        ],
+        "operationId": "getSpendHistory",
+        "summary": "Get key-path spend history",
+        "description": "BDSR frames; each contains the 32-byte internal-order spending block hash and the count-prefixed Elias-delta stream (empty if no spends). No script-path spent IDs.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Start"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consecutive key-path spend rows framed as BDSR.",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "headers": {
+              "x-bitcoindata-tip-height": {
+                "$ref": "#/components/headers/TipHeight"
+              },
+              "x-bitcoindata-tip-hash": {
+                "$ref": "#/components/headers/TipHash"
+              },
+              "x-bitcoindata-range-start": {
+                "$ref": "#/components/headers/RangeStart"
+              },
+              "x-bitcoindata-range-end": {
+                "$ref": "#/components/headers/RangeEnd"
+              },
+              "x-bitcoindata-next-start": {
+                "$ref": "#/components/headers/NextStart"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/mempool/template": {
+      "get": {
+        "tags": [
+          "Mempool"
+        ],
+        "operationId": "getMempoolTemplate",
+        "summary": "Get cached next-block template scan data",
+        "description": "Optional live service. No query parameters. Complete packed Cap\u2019n Proto MempoolLightBlock, refreshed every 30 seconds. Groups contain tweaks, 16-byte fingerprints and amounts. Pending spent tIDs and incoming matches are advisory; absence is not evidence of eviction or confirmation.",
+        "responses": {
+          "200": {
+            "description": "Complete cached packed MempoolLightBlock; see public schema and integration guide. No transaction identities or partial snapshots.",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "headers": {
+              "x-bitcoindata-mempool-age": {
+                "$ref": "#/components/headers/MempoolAge"
+              },
+              "x-bitcoindata-mempool-max-age": {
+                "$ref": "#/components/headers/MempoolMaxAge"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/block/{hash}/raw": {
+      "get": {
+        "tags": [
+          "Optional block proxy"
+        ],
+        "operationId": "getRawBlock",
+        "summary": "Get a raw Bitcoin block",
+        "description": "Optional, rate limited. Binary consensus serialization, maximum 4,000,000 bytes. Prefer an independent provider; the proxy sees which block is requested.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Hash"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Raw Bitcoin block.",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "$ref": "#/components/responses/BadGateway"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "504": {
+            "$ref": "#/components/responses/GatewayTimeout"
+          }
+        }
+      }
+    },
+    "/block-height/{height}": {
+      "get": {
+        "tags": [
+          "Optional block proxy"
+        ],
+        "operationId": "getBlockHash",
+        "summary": "Get a block hash by height",
+        "description": "Optional, rate limited. Returns a plain-text display-order block hash, not a JSON object.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Height"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Block hash.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockHash"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "$ref": "#/components/responses/BadGateway"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "504": {
+            "$ref": "#/components/responses/GatewayTimeout"
+          }
+        }
+      }
+    },
+    "/outputs/spentness": {
+      "get": {
+        "tags": [
+          "Confirmed"
+        ],
+        "operationId": "getSpentnessPage",
+        "summary": "Get a canonical tID spentness bitmap page",
+        "description": "Raw MSB-first bits in ascending canonical tID order, starting at the requested tID. One means spent (key or script path). No binary envelope. Final low padding bits are zero. Advisory only.",
+        "parameters": [
+          {
+            "name": "start",
+            "in": "query",
+            "required": true,
+            "description": "First canonical tID, inclusive.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Raw bitmap page, including an empty page at the exclusive tID boundary.",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "headers": {
+              "x-bitcoindata-tip-height": {
+                "$ref": "#/components/headers/TipHeight"
+              },
+              "x-bitcoindata-tip-hash": {
+                "$ref": "#/components/headers/TipHash"
+              },
+              "x-bitcoindata-bit-count": {
+                "description": "Valid bits in the body.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 33554432
+                }
+              },
+              "x-bitcoindata-bits-remaining": {
+                "description": "Canonical tIDs remaining after this page.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4294967295
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "BlockHash": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$",
+        "description": "32-byte Bitcoin hash in display-order hexadecimal (block hash, txid or wtxid as appropriate)."
+      },
+      "DecimalU64": {
+        "type": "string",
+        "pattern": "^(0|[1-9][0-9]*)$",
+        "description": "Unsigned 64-bit integer serialized as a decimal string; parse without floating-point rounding."
+      },
+      "ChainTip": {
+        "type": "object",
+        "required": [
+          "height",
+          "block_hash"
+        ],
+        "properties": {
+          "height": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "block_hash": {
+            "$ref": "#/components/schemas/BlockHash"
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "Health": {
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        }
+      },
+      "Manifest": {
+        "type": "object",
+        "required": [
+          "network",
+          "start_height",
+          "tip"
+        ],
+        "properties": {
+          "network": {
+            "type": "string"
+          },
+          "start_height": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "tip": {
+            "type": "object",
+            "nullable": true,
+            "required": [
+              "height",
+              "block_hash"
+            ],
+            "properties": {
+              "height": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "block_hash": {
+                "$ref": "#/components/schemas/BlockHash"
+              }
+            }
+          }
+        }
+      }
+    },
+    "parameters": {
+      "Start": {
+        "name": "start",
+        "in": "query",
+        "required": true,
+        "description": "First requested height, within the archive and not above the served tip. Server selects the page end.",
+        "schema": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "Height": {
+        "name": "height",
+        "in": "path",
+        "required": true,
+        "description": "Block height.",
+        "schema": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "Hash": {
+        "name": "hash",
+        "in": "path",
+        "required": true,
+        "description": "Requested Bitcoin block hash in display order.",
+        "schema": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{64}$"
+        }
+      },
+      "CutThroughStart": {
+        "name": "cutthrough_start",
+        "in": "query",
+        "required": false,
+        "description": "Enable cut-through at or above this archive height. Omit to disable; a boundary above the tip filters nothing.",
+        "schema": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "FullOutputKeys": {
+        "name": "full_output_keys",
+        "in": "query",
+        "required": false,
+        "description": "Return full 32-byte x-only keys instead of four-byte fingerprints.",
+        "schema": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "IncludeSpentIds": {
+        "name": "include_spent_ids",
+        "in": "query",
+        "required": false,
+        "description": "Include the key-path spent tID stream. Independent of cut-through.",
+        "schema": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "headers": {
+      "TipHeight": {
+        "description": "Served tip height when the response was built.",
+        "schema": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "TipHash": {
+        "description": "Served tip hash in display order.",
+        "schema": {
+          "$ref": "#/components/schemas/BlockHash"
+        }
+      },
+      "RangeStart": {
+        "description": "First returned height.",
+        "schema": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "RangeEnd": {
+        "description": "Last returned height, inclusive.",
+        "schema": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "NextStart": {
+        "description": "Next height to request. Absent when the range ends at the served tip.",
+        "schema": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "BlockHeight": {
+        "description": "Returned block height.",
+        "schema": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "BlockHash": {
+        "description": "Returned block hash in display order.",
+        "schema": {
+          "$ref": "#/components/schemas/BlockHash"
+        }
+      },
+      "MempoolAge": {
+        "description": "Snapshot age in seconds.",
+        "schema": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "RetryAfter": {
+        "description": "Seconds to wait when supplied by the server.",
+        "schema": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "MempoolMaxAge": {
+        "description": "Maximum snapshot age in seconds. Reject age greater than or equal to this value.",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 300
+        }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Invalid query, parameter or height.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          },
+          "text/plain": {
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "Archive publication or live chain changed. Discard incomplete work, reconcile headers, and retry.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          },
+          "text/plain": {
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Unavailable": {
+        "description": "Service busy, recovery in progress, stale snapshot or source not ready. Retry later.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          },
+          "text/plain": {
+            "schema": {
+              "type": "string"
+            }
+          }
+        },
+        "headers": {
+          "Retry-After": {
+            "$ref": "#/components/headers/RetryAfter"
+          }
+        }
+      },
+      "InternalError": {
+        "description": "Internal failure, including a block that cannot fit within the configured response limit.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          },
+          "text/plain": {
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "RateLimited": {
+        "description": "Proxy rate limit exceeded.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          },
+          "text/plain": {
+            "schema": {
+              "type": "string"
+            }
+          }
+        },
+        "headers": {
+          "Retry-After": {
+            "$ref": "#/components/headers/RetryAfter"
+          }
+        }
+      },
+      "BadGateway": {
+        "description": "Configured upstream block source unavailable or returned invalid data.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          },
+          "text/plain": {
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "GatewayTimeout": {
+        "description": "Configured upstream block source timed out.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          },
+          "text/plain": {
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Optional endpoint is not enabled."
+      }
+    }
+  }
+}

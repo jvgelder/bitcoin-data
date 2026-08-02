@@ -1,0 +1,98 @@
+{
+  "next_tid": 139,
+  "key_spends": [
+    0,
+    2,
+    8,
+    63,
+    65,
+    128,
+    138
+  ],
+  "script_spends": [
+    1,
+    7,
+    64,
+    127,
+    137
+  ],
+  "cases": [
+    {
+      "start": 0,
+      "max_bytes": 1,
+      "count": 8,
+      "remaining": 131,
+      "hex": "e1"
+    },
+    {
+      "start": 8,
+      "max_bytes": 7,
+      "count": 56,
+      "remaining": 75,
+      "hex": "80000000000001"
+    },
+    {
+      "start": 64,
+      "max_bytes": 8,
+      "count": 64,
+      "remaining": 11,
+      "hex": "c000000000000001"
+    },
+    {
+      "start": 128,
+      "max_bytes": 8,
+      "count": 11,
+      "remaining": 0,
+      "hex": "8060"
+    },
+    {
+      "start": 139,
+      "max_bytes": 8,
+      "count": 0,
+      "remaining": 0,
+      "hex": ""
+    },
+    {
+      "start": 0,
+      "max_bytes": 32,
+      "count": 139,
+      "remaining": 0,
+      "hex": "e180000000000001c0000000000000018060"
+    },
+    {
+      "start": 1,
+      "max_bytes": 1,
+      "count": 8,
+      "remaining": 130,
+      "hex": "c3"
+    },
+    {
+      "start": 3,
+      "max_bytes": 8,
+      "count": 64,
+      "remaining": 72,
+      "hex": "0c0000000000000e"
+    },
+    {
+      "start": 63,
+      "max_bytes": 8,
+      "count": 64,
+      "remaining": 12,
+      "hex": "e000000000000000"
+    },
+    {
+      "start": 65,
+      "max_bytes": 8,
+      "count": 64,
+      "remaining": 10,
+      "hex": "8000000000000003"
+    },
+    {
+      "start": 136,
+      "max_bytes": 8,
+      "count": 3,
+      "remaining": 0,
+      "hex": "60"
+    }
+  ]
+}
