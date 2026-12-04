@@ -2,7 +2,7 @@ import { errorMessage } from '@bitcoindata/common';
 import { useState } from 'react';
 import { parseWalletHistoryImportAsync } from '../wallet/keys/backup';
 import { importDescriptor, importWalletKeyMaterial, parseWalletKeyText } from '../wallet/keys/walletKeys';
-import { useLightClientActions } from './LightClientProvider';
+import { useLightClientActions } from './useLightClient';
 import { Card, Field, Input, PrimaryButton, Textarea } from './ui';
 
 export function ImportPage({ onImported }: { onImported: () => void }) {

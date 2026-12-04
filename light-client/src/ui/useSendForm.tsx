@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useLightClientActions, useLightClientSelector } from './LightClientProvider';
+import { useLightClientActions, useLightClientSelector } from './useLightClient';
 import type { SendStep } from './sendFormModel';
 import type { SendMessage } from './send/types';
 import { useRecipientDrafts } from './send/useRecipientDrafts';

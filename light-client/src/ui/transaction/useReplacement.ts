@@ -3,7 +3,7 @@ import { errorMessage } from '@bitcoindata/common';
 import { type UnsignedPsbtPlan } from '@silent-payments/wallet/spending';
 import { useMemo, useRef, useState } from 'react';
 import type { WalletTransaction } from '@silent-payments/wallet/accounting';
-import { useLightClientActions, useLightClientSelector } from '../LightClientProvider';
+import { useLightClientActions, useLightClientSelector } from '../useLightClient';
 import { createDemoRbfReplacementFromRawTx } from '../../wallet/demo/transactions';
 import { shortHash } from '../../utils/format';
 

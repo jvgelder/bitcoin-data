@@ -9,7 +9,7 @@ import {
 } from '../sync/backgroundCheck';
 import type { StoredKeyInfo } from '../storage/keyStore';
 import { useStoredKey } from './useStoredKey';
-import { useLightClientActions, useLightClientSelector } from './LightClientProvider';
+import { useLightClientActions, useLightClientSelector } from './useLightClient';
 import { Card, DangerButton, Toggle } from './ui';
 
 function ToggleRow({

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { scriptTypeLabel } from '../wallet/payments/paymentRequest';
-import { useLightClientActions, useLightClientSelector } from './LightClientProvider';
+import { useLightClientActions, useLightClientSelector } from './useLightClient';
 import type { AddressBookEntry } from '../wallet/types';
 import { searchAddressBook } from '../wallet/addressBookState';
 import { Badge, Button, Card, EmptyState, Field, GhostButton, Input } from './ui';

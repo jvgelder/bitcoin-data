@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { silentPaymentAddressForLabel, walletLabelIdToBip352Label } from 'sp-light-client-core/crypto';
 import { buildBitcoinUri } from '../wallet/payments/paymentRequest';
 import { QrCode } from './qr/QrCode';
-import { useLightClientSelector } from './LightClientProvider';
+import { useLightClientSelector } from './useLightClient';
 import { Card, EmptyState, Field, GhostButton, Input, Select } from './ui';
 import { CopyIcon } from './icons';
 

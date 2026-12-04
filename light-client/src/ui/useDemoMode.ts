@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { errorMessage } from '@bitcoindata/common';
 import { buildDemoWalletData } from '../wallet/demo/demoWallet';
-import { useLightClientActions, useLightClientSelector } from './LightClientProvider';
+import { useLightClientActions, useLightClientSelector } from './useLightClient';
 import { enabledProviders } from '../settings/providerState';
 
 export function useDemoMode(onEnabled?: () => void) {

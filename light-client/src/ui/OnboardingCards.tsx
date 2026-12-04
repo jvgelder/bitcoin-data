@@ -8,7 +8,7 @@ import {
   parseWalletKeyText,
   type WalletKeyMaterial,
 } from '../wallet/keys/walletKeys';
-import { useLightClientActions } from './LightClientProvider';
+import { useLightClientActions } from './useLightClient';
 import { Badge, Button, Card, Field, Input, PrimaryButton, Textarea, Toggle } from './ui';
 
 export function ChoiceButton({

@@ -6,7 +6,7 @@ import { KeySaveStep, UnlockStoredKeyCard } from './KeyStorageSteps';
 import { useStoredKey } from './useStoredKey';
 import type { WalletSetupKind } from '../wallet/types';
 import type { WalletKeyMaterial } from '../wallet/keys/walletKeys';
-import { useLightClientActions, useLightClientSelector } from './LightClientProvider';
+import { useLightClientActions, useLightClientSelector } from './useLightClient';
 import { Card, PrimaryButton } from './ui';
 import {
   ChoiceButton,

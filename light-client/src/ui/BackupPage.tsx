@@ -1,7 +1,7 @@
 import { errorMessage } from '@bitcoindata/common';
 import { RecoveryPanel } from './RecoveryPanel';
 import { useState } from 'react';
-import { useLightClientActions } from './LightClientProvider';
+import { useLightClientActions } from './useLightClient';
 import { Button, Card, Field, Input, PrimaryButton, Toggle } from './ui';
 
 export function BackupPage() {

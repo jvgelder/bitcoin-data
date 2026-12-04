@@ -2,7 +2,7 @@ import { HeaderVerificationSettings } from './HeaderVerificationSettings';
 import { walletAnchor } from '../settings/trustedAnchor';
 import { useDemoMode } from './useDemoMode';
 import { useState } from 'react';
-import { useLightClientActions, useLightClientSelector } from './LightClientProvider';
+import { useLightClientActions, useLightClientSelector } from './useLightClient';
 import { defaultRescanHeight } from '../settings/rescanDefaults';
 import { FiatSettings } from './FiatSettings';
 import { AppBehaviorPanel } from './AppBehaviorPanel';

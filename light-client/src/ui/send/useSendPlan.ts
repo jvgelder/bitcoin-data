@@ -3,7 +3,7 @@ import { useFeeRates } from './useFeeRates';
 import { errorMessage } from '@bitcoindata/common';
 import type { UnsignedPsbtPlan } from '@silent-payments/wallet/spending';
 import { useMemo, useRef, useState } from 'react';
-import { useLightClientActions } from '../LightClientProvider';
+import { useLightClientActions } from '../useLightClient';
 import type { PlanSessionState } from './usePlanSession';
 import { makeDemoChangeAddress } from '../../wallet/demo/demoWallet';
 import { isOpenSpendableUtxo } from '@silent-payments/wallet/accounting';

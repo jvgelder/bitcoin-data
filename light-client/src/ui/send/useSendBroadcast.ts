@@ -1,7 +1,7 @@
 import { errorMessage } from '@bitcoindata/common';
 import { useRef, useState } from 'react';
 import { createUnsignedDemoRawTransaction } from '../../wallet/demo/transactions';
-import type { useLightClientActions } from '../LightClientProvider';
+import type { useLightClientActions } from '../useLightClient';
 import type { LightClientState, PendingPaymentRequest } from '../../wallet/types';
 import type { WalletTransaction } from '@silent-payments/wallet/accounting';
 import type { SendFeedback } from './types';

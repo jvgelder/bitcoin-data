@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { errorMessage } from '@bitcoindata/common';
 import { detectScriptType, scriptTypeLabel } from '../wallet/payments/paymentRequest';
-import { useLightClientActions, useLightClientSelector } from './LightClientProvider';
+import { useLightClientActions, useLightClientSelector } from './useLightClient';
 import { Button, Field, Input, PrimaryButton } from './ui';
 
 export function AddAddressForm({ initialAddress = '', onCancel }: { initialAddress?: string; onCancel?: () => void }) {

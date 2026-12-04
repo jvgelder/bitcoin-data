@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { type StoredKeyInfo, type StoredKeyScope } from '../storage/keyStore';
 import type { WalletKeyMaterial } from '../wallet/keys/walletKeys';
 import type { WalletSetupKind } from '../wallet/types';
-import { useLightClientActions } from './LightClientProvider';
+import { useLightClientActions } from './useLightClient';
 import { Button, Card, Field, Input, PrimaryButton } from './ui';
 
 /**

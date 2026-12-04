@@ -1,6 +1,6 @@
 import { own } from '@bitcoindata/common';
 import { useEffect, useState } from 'react';
-import { useLightClientActions } from '../LightClientProvider';
+import { useLightClientActions } from '../useLightClient';
 import { DEFAULT_FEES } from '../sendFormModel';
 import type { LightClientState } from '../../wallet/types';
 

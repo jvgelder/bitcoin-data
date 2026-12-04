@@ -33,8 +33,7 @@ export function usePlanSession(state: PlanSessionState, draft: object, replaceme
     signed?: SignedPlanTransaction;
   }>();
   const session =
-    stored &&
-    stored.key.scope === scope &&
+    stored?.key.scope === scope &&
     stored.key.draft === draft &&
     (stored.key === key || (stored.signed && hasRetainedIntent(state, stored.plan, stored.signed)))
       ? stored

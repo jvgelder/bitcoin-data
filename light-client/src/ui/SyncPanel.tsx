@@ -1,4 +1,4 @@
-import { useLightClientActions, useLightClientSelector } from './LightClientProvider';
+import { useLightClientActions, useLightClientSelector } from './useLightClient';
 import { Card, Field, Input, PrimaryButton, Button } from './ui';
 
 export function SyncPanel() {

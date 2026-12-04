@@ -1,5 +1,5 @@
 import { recoveryProfile } from '../sync/recoveryPlan';
-import { useLightClientActions, useLightClientSelector } from './LightClientProvider';
+import { useLightClientActions, useLightClientSelector } from './useLightClient';
 import { Card, Field, Input, Toggle } from './ui';
 
 export function ProfilePanel() {

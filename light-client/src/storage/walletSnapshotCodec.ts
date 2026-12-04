@@ -13,6 +13,7 @@ import {
 } from './walletSnapshotTypes';
 import { validateWalletSnapshot, validateSnapshotTree, validHeaderVerification } from './walletSnapshotValidation';
 import type { LightClientState } from '../wallet/types';
+import { validateConfirmedConflict } from './walletSnapshotRows';
 
 export const fields = (value: object, names: string[]) =>
   Object.fromEntries(names.filter((n) => n in value).map((n) => [n, (value as Record<string, unknown>)[n]]));
@@ -26,6 +27,8 @@ export function encodeWalletSnapshot(state: LightClientState): string {
     throw new Error('Wallet row limit exceeded');
   if ((state.recovery?.reservations.length ?? 0) > 64 || (state.reorgPending?.reservations.length ?? 0) > MAX_ROWS)
     throw new Error('Wallet reservation limit exceeded');
+  const head = state.walletAccountingHead;
+  const afterAccounting = (height: number) => (head ? height > head.height : height >= state.settings.startHeight);
   const data: Snapshot = {
     recovery:
       state.recovery &&
@@ -48,7 +51,10 @@ export function encodeWalletSnapshot(state: LightClientState): string {
     })) as unknown as Snapshot['walletOutputs'],
     transactions: state.transactions
       .filter((t) => !t.demo)
-      .map((t) => fields(t, txNames)) as unknown as Snapshot['transactions'],
+      .map((t) => {
+        if (!validateConfirmedConflict(t, afterAccounting)) throw new Error('Invalid confirmed conflict');
+        return fields(t, txNames);
+      }) as unknown as Snapshot['transactions'],
     spendableUtxos: state.spendableUtxos
       .filter((u) => u.source !== 'demo')
       .map((u) => fields(u, utxoNames)) as unknown as Snapshot['spendableUtxos'],
@@ -87,7 +93,7 @@ export function encodeWalletSnapshot(state: LightClientState): string {
     settings: fields(state.settings, ['startHeight', 'rangeCount', 'rescanHeight']) as unknown as Snapshot['settings'],
     profile: fields(state.profile, PROFILE_FIELDS) as unknown as Snapshot['profile'],
   };
-  // Retain the bounded public-tree/secret guard; domain row validation belongs on decode.
+  // Retain the public-tree/secret guard; full domain row validation belongs on decode.
   if (!validateSnapshotTree(data) || !validHeaderVerification(state.archiveIdentity.network, data))
     throw new Error('Invalid or oversized wallet snapshot');
   const raw = JSON.stringify({ scope: state.progressScope, data });

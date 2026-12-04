@@ -1,12 +1,8 @@
 import { createElement, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
-import {
-  LightClientProvider,
-  useLightClientActions,
-  useLightClientSelector,
-  useLightClientState,
-} from '../src/ui/LightClientProvider';
+import { LightClientProvider } from '../src/ui/LightClientProvider';
+import { useLightClientActions, useLightClientSelector, useLightClientState } from '../src/ui/useLightClient';
 import { LightBlockClient } from 'sp-light-client/client';
 import { EsploraClient } from '../src/providers/esploraClient';
 import { GENESIS_HASHES } from 'bitcoin-headers';

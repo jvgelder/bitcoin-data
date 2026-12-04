@@ -3,7 +3,7 @@ import { errorMessage } from '@bitcoindata/common';
 import { fetchFiatRates, PRICE_SOURCES, type PriceSource } from '../providers/fiatRates';
 import { hostFetch } from '../providers/transport';
 import { setPublicFiatRates, usePublicFiatRates } from '../settings/fiatRates';
-import { useLightClientActions, useLightClientSelector } from './LightClientProvider';
+import { useLightClientActions, useLightClientSelector } from './useLightClient';
 import type { FiatCurrency } from '../wallet/types';
 import { Button, Card, Field, Input, PrimaryButton, Select } from './ui';
 

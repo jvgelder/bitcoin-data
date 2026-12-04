@@ -1,4 +1,4 @@
-import { useLightClientActions, useLightClientSelector } from './LightClientProvider';
+import { useLightClientActions, useLightClientSelector } from './useLightClient';
 import { Card, DangerButton, PrimaryButton } from './ui';
 import type { SyncPageTiming } from '../wallet/types';
 import { syncProgressView } from '../sync/syncProgress';

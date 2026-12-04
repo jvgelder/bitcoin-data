@@ -12,7 +12,7 @@ import { ReceivePage } from './ui/ReceivePage';
 import { SendPage } from './ui/SendPage';
 import { SettingsPage } from './ui/SettingsPage';
 import { TransactionDetail } from './ui/TransactionDetail';
-import { useLightClientSelector } from './ui/LightClientProvider';
+import { useLightClientSelector } from './ui/useLightClient';
 import type { AppPage } from './wallet/types';
 
 export function App() {

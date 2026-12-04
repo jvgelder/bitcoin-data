@@ -1,8 +1,8 @@
 import { isCompressedPubkeyHex, isP2trScriptHex } from 'sp-light-client-core/encoding';
-import { isHash32Hex, isArray } from '@bitcoindata/common';
+import { isHash32Hex, isArray, type Untrusted } from '@bitcoindata/common';
 import { int, text, optionalInt, optionalHash, only, oneOf } from './walletSnapshotChecks';
 import { MAX_WALLET_RECORD_CHARS } from './walletDatabase';
-import { outputNames, creationNames, derivationNames, txNames, utxoNames } from './walletSnapshotTypes';
+import { outputNames, creationNames, derivationNames, txNames, utxoNames, type Snapshot } from './walletSnapshotTypes';
 
 export function validateOutputRows(
   walletOutputs: readonly unknown[],
@@ -77,6 +77,26 @@ export function validateOutputRows(
   return true;
 }
 
+/** Conflict evidence must be internally consistent before it can replace durable intent. */
+export function validateConfirmedConflict(
+  t: Untrusted<Snapshot['transactions'][number]>,
+  afterAccounting: (height: number) => boolean,
+): boolean {
+  const conflict = t.confirmedConflict;
+  return (
+    conflict == null ||
+    (only(conflict, ['height', 'hash', 'txid']) &&
+      int(conflict.height) &&
+      isHash32Hex(conflict.hash) &&
+      isHash32Hex(conflict.txid) &&
+      conflict.txid !== t.txid &&
+      t.blockHeight == null &&
+      Boolean(t.rawTxHex) &&
+      t.source === 'scanner' &&
+      !afterAccounting(conflict.height))
+  );
+}
+
 export function validateTransactionRows(
   transactions: readonly unknown[],
   afterAccounting: (height: number) => boolean,
@@ -115,20 +135,7 @@ export function validateTransactionRows(
         !/^(?:[0-9a-f]{2})+$/.test(t.rawTxHex))
     )
       return false;
-    const conflict = t.confirmedConflict;
-    if (
-      conflict != null &&
-      (!only(conflict, ['height', 'hash', 'txid']) ||
-        !int(conflict.height) ||
-        !isHash32Hex(conflict.hash) ||
-        !isHash32Hex(conflict.txid) ||
-        conflict.txid === t.txid ||
-        t.blockHeight != null ||
-        !t.rawTxHex ||
-        t.source !== 'scanner' ||
-        afterAccounting(conflict.height))
-    )
-      return false;
+    if (!validateConfirmedConflict(t, afterAccounting)) return false;
     txids.add(t.txid);
   }
   return true;

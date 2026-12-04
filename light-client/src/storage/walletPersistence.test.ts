@@ -23,6 +23,7 @@ import {
 } from '../../packages/sp-light-client-core/tests/support/block';
 import { summarizeBlock } from 'sp-light-client/client';
 import { progressScope } from './persistence';
+import { decodeWalletSnapshot } from './walletSnapshotCodec';
 import { restoreWalletSnapshot, MAX_WALLET_RECORD_CHARS, verifyRestoredHeaders } from './walletPersistence';
 import { applyBlocks, rescanFromHeight, resetLocalSync } from '../sync/syncState';
 import { applyReceiveScans } from '../wallet/outputTrackingState';
@@ -396,6 +397,8 @@ it('round trips body-verified pending conflicts and re-arms intent after rescan'
   });
   expect(pendingWalletReview(restored).find((row) => row.txid === original.getId())?.status).toBe('confirmed-conflict');
   expect(needsPendingBody(rescanFromHeight(restored, 42))).toBe(true);
+  const scope = next.progressScope!;
+  const saved = (await rawWalletRecord(scope))!;
   for (const proof of [
     { height: 42, hash: block.getId(), txid: original.getId() },
     { height: 43, hash: block.getId(), txid: block.transactions![1].getId() },
@@ -407,11 +410,15 @@ it('round trips body-verified pending conflicts and re-arms intent after rescan'
       ),
     };
     expect(await saveWalletSnapshot(invalid)).toBe(false);
+    expect(await rawWalletRecord(scope)).toBe(saved);
+    // Reload clears the write-failure barrier so each invalid proof is tested independently.
+    expect(
+      (await loadWalletSnapshot(scope))?.transactions.find((tx) => tx.txid === original.getId())?.confirmedConflict,
+    ).toEqual(restored.transactions.find((tx) => tx.txid === original.getId())?.confirmedConflict);
+    const corrupt = JSON.parse(saved);
+    corrupt.data.transactions.find((tx: { txid: string }) => tx.txid === original.getId()).confirmedConflict = proof;
+    expect(decodeWalletSnapshot(scope, JSON.stringify(corrupt))).toBeUndefined();
   }
-  expect(
-    (await loadWalletSnapshot(next.progressScope!))!.transactions.find((tx) => tx.txid === original.getId())
-      ?.confirmedConflict,
-  ).toEqual(restored.transactions.find((tx) => tx.txid === original.getId())?.confirmedConflict);
 });
 
 it('retains expired raw intent and exact reservations across reload without resetting its review age', async () => {

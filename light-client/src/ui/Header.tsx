@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useLightClientSelector } from './LightClientProvider';
+import { useLightClientSelector } from './useLightClient';
 import type { AppPage } from '../wallet/types';
 import { HomeIcon } from './icons';
 import { Badge, Button, GhostButton } from './ui';

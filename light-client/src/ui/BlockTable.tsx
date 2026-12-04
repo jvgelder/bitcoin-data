@@ -1,4 +1,4 @@
-import { useLightClientSelector } from './LightClientProvider';
+import { useLightClientSelector } from './useLightClient';
 import { formatBytes, formatInteger, shortHash } from '../utils/format';
 import { Card } from './ui';
 

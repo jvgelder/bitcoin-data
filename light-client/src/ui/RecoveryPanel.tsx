@@ -1,6 +1,6 @@
 import { errorMessage } from '@bitcoindata/common';
 import { useRef, useState } from 'react';
-import { useLightClientActions, useLightClientSelector } from './LightClientProvider';
+import { useLightClientActions, useLightClientSelector } from './useLightClient';
 import { shareQrFrames, StateShareCollector } from '../wallet/stateShare';
 import type { RecoveryPlan } from '../sync/recoveryPlan';
 import { QrCode } from './qr/QrCode';

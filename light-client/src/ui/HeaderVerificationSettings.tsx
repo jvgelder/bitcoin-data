@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { DEFAULT_HEADER_CHECK_INTERVAL, validHeaderCheckInterval } from '../settings/headerSettings';
-import { useLightClientActions, useLightClientSelector } from './LightClientProvider';
+import { useLightClientActions, useLightClientSelector } from './useLightClient';
 import { Button, Card, Field, Input, Toggle } from './ui';
 
 export function HeaderVerificationSettings() {

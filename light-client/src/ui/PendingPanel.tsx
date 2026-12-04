@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useLightClientActions, useLightClientSelector } from './LightClientProvider';
+import { useLightClientActions, useLightClientSelector } from './useLightClient';
 import { pendingWalletReview } from '../sync/pendingWallet';
 import { currentPendingSpentIds } from '../wallet/walletAccountingState';
 import { Card, PrimaryButton } from './ui';

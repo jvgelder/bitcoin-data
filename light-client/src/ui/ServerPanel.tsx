@@ -1,7 +1,7 @@
 import { errorMessage, type ChainNetwork } from '@bitcoindata/common';
 import { useState } from 'react';
 import { NETWORKS } from 'sp-light-client/client';
-import { useLightClientActions, useLightClientSelector } from './LightClientProvider';
+import { useLightClientActions, useLightClientSelector } from './useLightClient';
 import type { EndpointProvider } from '../wallet/types';
 import type { ApiKeyPlacement } from 'sp-light-client/types';
 import { formatInteger, shortHash } from '../utils/format';

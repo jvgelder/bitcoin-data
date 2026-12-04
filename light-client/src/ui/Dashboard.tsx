@@ -3,7 +3,7 @@ import { historicalRate } from '../providers/fiatRates';
 import { usePublicFiatRates } from '../settings/fiatRates';
 import { PendingPanel } from './PendingPanel';
 import { useMemo } from 'react';
-import { useLightClientSelector } from './LightClientProvider';
+import { useLightClientSelector } from './useLightClient';
 import { deriveOpenUtxoBalance } from '@silent-payments/wallet/accounting';
 import type { WalletLabel } from '../wallet/types';
 import { formatBtcFromSats, formatDateTime, formatFiatFromSats, formatSats, shortHash } from '../utils/format';

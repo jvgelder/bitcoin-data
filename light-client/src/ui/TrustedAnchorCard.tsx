@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { errorMessage } from '@bitcoindata/common';
-import { useLightClientActions, useLightClientSelector } from './LightClientProvider';
+import { useLightClientActions, useLightClientSelector } from './useLightClient';
 import { parseCoreAnchor, walletAnchor } from '../settings/trustedAnchor';
 import { Button, Card, Field, Textarea } from './ui';
 

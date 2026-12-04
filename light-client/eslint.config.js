@@ -10,7 +10,14 @@ import tseslint from 'typescript-eslint';
 
 const TS = ['**/*.{ts,tsx,mts,cts}'];
 const JS = ['**/*.{js,mjs,cjs}'];
-const REACT = ['src/**/*.tsx', 'src/ui/send/use*.ts', 'src/ui/transaction/use*.ts', 'tests/**/*.tsx', 'bench/**/*.tsx'];
+const REACT = [
+  'src/**/*.tsx',
+  'src/ui/useLightClient.ts',
+  'src/ui/send/use*.ts',
+  'src/ui/transaction/use*.ts',
+  'tests/**/*.tsx',
+  'bench/**/*.tsx',
+];
 // Node-run scripts, tooling and tests outside the browser bundle.
 const NODE = [
   '*.config.{js,ts}',
@@ -159,11 +166,6 @@ export default defineConfig([
       '@eslint-react/purity': 'off',
       // Ref naming (`fooRef`) is a style preference, not a correctness rule.
       '@eslint-react/naming-convention-ref-name': 'off',
-      // Context module exports its provider together with its two hooks.
-      'react-refresh/only-export-components': [
-        'error',
-        { allowExportNames: ['useLightClientState', 'useLightClientActions'] },
-      ],
     },
   },
 

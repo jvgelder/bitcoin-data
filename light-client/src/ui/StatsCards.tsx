@@ -1,4 +1,4 @@
-import { useLightClientSelector } from './LightClientProvider';
+import { useLightClientSelector } from './useLightClient';
 import { formatBytes, formatInteger } from '../utils/format';
 
 export function StatsCards() {

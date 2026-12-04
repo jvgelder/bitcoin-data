@@ -1,4 +1,4 @@
-import { useLightClientActions, useLightClientSelector } from './LightClientProvider';
+import { useLightClientActions, useLightClientSelector } from './useLightClient';
 import { formatDateTime } from '../utils/format';
 import { Button, Card } from './ui';
 

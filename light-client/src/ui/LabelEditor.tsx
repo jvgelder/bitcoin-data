@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useLightClientActions, useLightClientSelector } from './LightClientProvider';
+import { useLightClientActions, useLightClientSelector } from './useLightClient';
 import { isOpenSpendableUtxo } from '@silent-payments/wallet/accounting';
 import type { WalletLabel } from '../wallet/types';
 import type { WalletSpendableUtxo, WalletTransaction } from '@silent-payments/wallet/accounting';
