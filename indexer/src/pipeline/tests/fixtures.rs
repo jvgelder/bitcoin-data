@@ -1,8 +1,21 @@
 //! Shared pipeline test setup; keeps production constructors private.
-use super::*;
-pub(super) struct MockSource {
-    pub(super) frames: Vec<btc_data_sources::block::RawBlockFrame>,
-    pub(super) fetches: std::sync::Mutex<Vec<u64>>,
+use crate::decode_pool::DecodePool;
+use crate::p2tr_indexer::P2trIndexerState;
+use crate::pipeline::{prefetch::Prefetch, Indexer, RuntimeConfig};
+use crate::pipeline_limits::PipelineLimits;
+use crate::storage::index_store::RocksIndexStore;
+use crate::tip_buffer::SharedTipBuffer;
+use bitcoin::hashes::Hash;
+use btc_data_archive::Archive;
+use btc_data_sources::{
+    block::BlockSpentTxOuts,
+    source::{BlockSource, TipWatcher},
+};
+use std::sync::Arc;
+use std::time::Instant;
+pub(in crate::pipeline) struct MockSource {
+    pub(in crate::pipeline) frames: Vec<btc_data_sources::block::RawBlockFrame>,
+    pub(in crate::pipeline) fetches: std::sync::Mutex<Vec<u64>>,
 }
 #[async_trait::async_trait]
 impl BlockSource for MockSource {
@@ -35,7 +48,7 @@ impl BlockSource for MockSource {
         true
     }
 }
-pub(super) struct NoWatch;
+pub(in crate::pipeline) struct NoWatch;
 #[async_trait::async_trait]
 impl TipWatcher for NoWatch {
     async fn wait_for_tip_change(&self, _: Option<[u8; 32]>) -> anyhow::Result<()> {
@@ -45,7 +58,7 @@ impl TipWatcher for NoWatch {
         "no-watch"
     }
 }
-pub(super) fn mock_source(count: usize) -> Arc<MockSource> {
+pub(in crate::pipeline) fn mock_source(count: usize) -> Arc<MockSource> {
     let mut block = bitcoin::blockdata::constants::genesis_block(bitcoin::Network::Regtest);
     let mut frames = Vec::new();
     for h in 0..count {
@@ -66,7 +79,10 @@ pub(super) fn mock_source(count: usize) -> Arc<MockSource> {
         fetches: Default::default(),
     })
 }
-pub(super) fn test_store(root: &std::path::Path, limits: PipelineLimits) -> RocksIndexStore {
+pub(in crate::pipeline) fn test_store(
+    root: &std::path::Path,
+    limits: PipelineLimits,
+) -> RocksIndexStore {
     let mut store = RocksIndexStore::open(root.join("db")).unwrap();
     store.set_work_limits(limits).unwrap();
     store.ensure_meta("regtest", 0).unwrap();
@@ -75,7 +91,7 @@ pub(super) fn test_store(root: &std::path::Path, limits: PipelineLimits) -> Rock
     store
 }
 
-pub(super) fn test_indexer(
+pub(in crate::pipeline) fn test_indexer(
     source: Arc<MockSource>,
     archive: Archive,
     store: RocksIndexStore,
